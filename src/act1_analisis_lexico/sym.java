@@ -5,8 +5,8 @@
 
 package act1_analisis_lexico;
 
-/** CUP generated class containing symbol constants. */
-public class sym {
+/** CUP generated interface containing symbol constants. */
+public interface sym {
   /* terminals */
   public static final int IDENTIFICADOR = 63;
   public static final int AND_LOGICO = 95;

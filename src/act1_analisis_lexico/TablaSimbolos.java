@@ -354,6 +354,9 @@ public class TablaSimbolos {
 
     public int totalDeSimbolos() { return todos.size(); }
 
+    /** El historial completo, para las fases posteriores al analisis. */
+    public ArrayList getTodos() { return todos; }
+
     private static final String REGLA =
         "===================================================================================================================================";
     private static final String GUIONES =

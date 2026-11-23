@@ -27,10 +27,13 @@ import java.nio.charset.StandardCharsets;
 public class AnalizadorSintactico {
 
     private static final String ARCHIVO_POR_OMISION =
-            "src/act1_analisis_lexico/opt_valido.txt";
+            "src/act1_analisis_lexico/maq_estadisticas.txt";
 
     /* Poner en true para ver tambien la lista de tokens del analizador lexico */
     private static final boolean MOSTRAR_TOKENS = false;
+
+    /* Poner en false si solo se quiere generar el .mve, sin correrlo */
+    private static final boolean EJECUTAR_AL_FINAL = true;
 
     public static void main(String[] args) {
 
@@ -38,7 +41,7 @@ public class AnalizadorSintactico {
 
         System.out.println("==================================================");
         System.out.println(" ANALIZADOR SINTACTICO Y SEMANTICO - LENGUAJE C++Es");
-        System.out.println(" Generacion y OPTIMIZACION de codigo intermedio");
+        System.out.println(" Generacion de CODIGO MAQUINA y ejecucion");
         System.out.println(" Archivo analizado: " + ruta);
         System.out.println("==================================================");
         System.out.println();
@@ -119,6 +122,50 @@ public class AnalizadorSintactico {
                 optimizador.imprimirReporte();
 
                 codigo.imprimir("CODIGO INTERMEDIO OPTIMIZADO");
+
+                /* ======================================================
+                   PRACTICA 15: DEL CODIGO INTERMEDIO AL CODIGO MAQUINA
+
+                   Solo se genera codigo final si el programa paso TODAS
+                   las fases de analisis. Traducir a codigo maquina un
+                   programa que viola las reglas de tipos produciria un
+                   ejecutable sin sentido.
+                   ====================================================== */
+                if (!semanticaValida) {
+                    System.out.println();
+                    System.out.println("Se omite la generacion de codigo maquina:"
+                        + " el programa tiene errores semanticos.");
+                    return;
+                }
+
+                GeneradorCodigoMaquina maquina =
+                    new GeneradorCodigoMaquina(codigo, parser.getTabla());
+                maquina.generar();
+
+                OptimizadorMaquina mirilla = new OptimizadorMaquina(maquina);
+                mirilla.optimizar();
+
+                /* Las direcciones se asignan AL FINAL: cada instruccion
+                   ocupa cuatro bytes, de modo que la direccion de cada
+                   una depende de cuantas sobrevivieron. */
+                maquina.asignarDirecciones();
+
+                maquina.imprimir("CODIGO MAQUINA  (ensamblador de la MV-Es)");
+                maquina.getMapa().imprimirTabla();
+                mirilla.imprimirReporte();
+
+                /* --- Archivo ejecutable --- */
+                ArchivoEjecutable ejecutable = new ArchivoEjecutable(maquina);
+                ejecutable.ensamblar();
+                String destino = rutaDelEjecutable(ruta);
+                ejecutable.escribir(destino);
+                ejecutable.imprimirVolcado(destino, 8);
+
+                /* --- Se carga y se ejecuta, para comprobarlo --- */
+                if (EJECUTAR_AL_FINAL && !maquina.entradaEsperaArgumentos()) {
+                    new MaquinaVirtual(ArchivoEjecutable.cargar(destino))
+                        .ejecutar();
+                }
             }
 
         } catch (IOException ex) {
@@ -128,5 +175,12 @@ public class AnalizadorSintactico {
         } catch (Exception ex) {
             System.err.println("El analisis sintactico se interrumpio: " + ex.getMessage());
         }
+    }
+
+    /** El ejecutable se deja junto al fuente, con extension .mve */
+    private static String rutaDelEjecutable(String fuente) {
+        int punto = fuente.lastIndexOf('.');
+        String base = (punto > 0) ? fuente.substring(0, punto) : fuente;
+        return base + ".mve";
     }
 }

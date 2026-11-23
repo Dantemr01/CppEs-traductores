@@ -1,0 +1,117 @@
+/*
+   SEGUNDA PRUEBA DE LA PRACTICA 15: GENERACION DE CODIGO FINAL
+
+   La primera prueba (maq_programa.txt) cubre lo basico. Esta se escribio
+   para forzar los tres casos que el generador de codigo maquina resuelve
+   con mas trabajo, y que en un programa sencillo no llegan a aparecer:
+
+   1. DESALOJO DE REGISTROS ("spill")
+      La llamada a 'combinar' lleva SEIS argumentos calculados. Los seis
+      temporales tienen que estar vivos a la vez antes del primer 'param',
+      y la MV-Es solo tiene siete registros: el banco se queda sin sitio y
+      tiene que escribir alguno en memoria para hacer hueco. En
+      maq_programa.txt los desalojos eran cero; aqui no.
+
+   2. LAS TRES ESTRUCTURAS QUE FALTABAN
+      'hacer-mientras' (condicion al final), 'segun' con 'romper'
+      (una comparacion y un salto por caso) y 'continuar' dentro de un
+      'para' (salta a la actualizacion, no a la condicion).
+
+   3. LOS OPERADORES QUE FALTABAN
+      modulo, negacion logica y conjuncion, que se traducen a MOD, NOT y
+      AND.
+
+   SALIDA ESPERADA
+
+       suma de 1 a 5 = 15
+       impares de 1 a 9 = 5
+       el mayor de 17 y 23 es 23
+       cinco
+       combinar = 81
+       quedan datos por procesar
+       llamadas registradas = 4
+*/
+
+#incluir <flujo_es>
+
+clase Estadisticas {
+
+    publico entero llamadas = 0;
+
+    /* Dos retornos: uno dentro del 'si' y otro al final. */
+    publico entero mayor(entero a, entero b) {
+        si (a > b) {
+            retornar a;
+        }
+        retornar b;
+    }
+
+    publico entero residuo(entero a, entero b) {
+        retornar a % b;
+    }
+
+    /* Seis parametros: el que llama tiene que apilar seis valores. */
+    publico entero combinar(entero a, entero b, entero c,
+                            entero d, entero e, entero f) {
+        retornar a + b + c + d + e + f;
+    }
+
+    publico vacio ejecutar() {
+        entero   n      = 0;
+        entero   suma   = 0;
+        entero   cuenta = 0;
+        entero   m      = 0;
+        entero   r      = 0;
+        booleano seguir = verdadero;
+
+        /* --- Ciclo con la condicion al final --- */
+        hacer {
+            n = n + 1;
+            suma = suma + n;
+        } mientras (n < 5);
+
+        imprimir("suma de 1 a 5 = ", suma);
+
+        /* --- 'continuar' dentro de un 'para': se saltan los pares --- */
+        para (n = 1; n <= 9; n = n + 1) {
+            r = residuo(n, 2);
+            si (r == 0) {
+                continuar;
+            }
+            cuenta = cuenta + 1;
+        }
+
+        imprimir("impares de 1 a 9 = ", cuenta);
+
+        m = mayor(17, 23);
+        imprimir("el mayor de 17 y 23 es ", m);
+
+        /* --- Seleccion multiple con 'romper' --- */
+        segun (cuenta) {
+            caso 4:
+                imprimir("cuatro");
+                romper;
+            caso 5:
+                imprimir("cinco");
+                romper;
+            defecto:
+                imprimir("otro");
+        }
+
+        /* --- Seis argumentos calculados: fuerza el desalojo --- */
+        suma = combinar(n + 1, n + 2, n + 3, n + 4, n + 5, n + 6);
+        imprimir("combinar = ", suma);
+
+        /* --- Negacion logica y conjuncion --- */
+        seguir = !(suma > 1000);
+        si (seguir && cuenta > 0) {
+            imprimir("quedan datos por procesar");
+        }
+
+        llamadas = 4;
+        imprimir("llamadas registradas = ", llamadas);
+
+        retornar;
+    }
+
+};

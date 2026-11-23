@@ -1,0 +1,77 @@
+/*
+   PRUEBA DE LA PRACTICA 15: GENERACION DE CODIGO FINAL
+
+   Programa correcto y con resultados conocidos de antemano, para poder
+   comprobar que la traduccion a codigo maquina es correcta: si el
+   ejecutable imprime lo que se espera, la cadena completa
+   fuente -> tokens -> arbol -> codigo intermedio -> codigo maquina
+   funciona.
+
+   Salida esperada:
+
+       7 + 5 = 12
+       factorial de 5 = 120
+       total = 132
+       el total pasa de cien
+       vuelta 1
+       vuelta 2
+       vuelta 3
+       acumulado = 132
+
+   Ejercita lo que obliga a resolver los tres problemas de la fase
+   final: llamadas con argumentos (convenio de llamada), un ciclo con
+   muchos temporales (asignacion de registros) y atributos junto a
+   locales del mismo nombre (asignacion de direcciones).
+*/
+
+#incluir <flujo_es>
+
+clase Calculadora {
+
+    publico entero acumulado = 0;
+
+    publico entero sumar(entero a, entero b) {
+        retornar a + b;
+    }
+
+    publico entero factorial(entero n) {
+        entero resultado = 1;
+        entero i = 1;
+
+        mientras (i <= n) {
+            resultado = resultado * i;
+            i = i + 1;
+        }
+        retornar resultado;
+    }
+
+    publico vacio ejecutar() {
+        entero x     = 0;
+        entero y     = 0;
+        entero total = 0;
+
+        x = sumar(7, 5);
+        imprimir("7 + 5 = ", x);
+
+        y = factorial(5);
+        imprimir("factorial de 5 = ", y);
+
+        total = x + y;
+        acumulado = total;
+        imprimir("total = ", total);
+
+        si (total > 100) {
+            imprimir("el total pasa de cien");
+        } sino {
+            imprimir("el total no pasa de cien");
+        }
+
+        para (x = 1; x <= 3; x = x + 1) {
+            imprimir("vuelta ", x);
+        }
+
+        imprimir("acumulado = ", acumulado);
+        retornar;
+    }
+
+};
