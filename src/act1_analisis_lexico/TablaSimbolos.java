@@ -378,7 +378,7 @@ public class TablaSimbolos {
         System.out.println(REGLA);
         System.out.println("                                             TABLA DE SIMBOLOS");
         System.out.println(REGLA);
-        System.out.println(String.format("%-18s %-13s %-11s %-16s %-17s %-10s %-7s %-9s %s",
+        System.out.println(String.format("%-18s %-13s %-11s %-16s %-17s %-11s %-7s %-9s %s",
                                          "ID", "Categoria", "Tipo Dato", "Valor",
                                          "Ambito", "Visibilidad", "Linea", "Columna",
                                          "Token Originador"));

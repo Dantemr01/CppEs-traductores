@@ -4,9 +4,9 @@
 
 /*
   NOMBRES COMPLETOS DEL EQUIPO:
-  1) ...
-  2) ...
-  3) ...
+  1) Larios Hernandez Carlos Alberto
+  2) Macias Renteria Dante Yael
+  3) Salcedo Ramos Luis Gael
 
   Materia:   Traductores de Lenguaje
   Profesor:  Jose Navarro Rios
@@ -1003,12 +1003,9 @@ public class CppLexer implements java_cup.runtime.Scanner {
   private boolean zzEOFDone;
 
   /* user code: */
-  /* Contador de tokens y manejador de errores */
   private int totalTokens = 0;
   private final ManejadorErrores errores = new ManejadorErrores();
 
-  /* En la practica del analizador sintactico conviene silenciar la lista
-     de tokens para que se lean con claridad las reglas reconocidas.       */
   private boolean mostrarTokens = true;
   public void setMostrarTokens(boolean valor) { mostrarTokens = valor; }
 
@@ -1016,11 +1013,6 @@ public class CppLexer implements java_cup.runtime.Scanner {
   public int getTotalErrores() { return errores.total(); }
   public ManejadorErrores getManejadorErrores() { return errores; }
 
-  /*
-     Metodo auxiliar: imprime el token con el formato
-        [linea-columna] NOMBRE_TOKEN: lexema
-     y devuelve el Symbol que mas adelante consumira el parser (CUP).
-  */
   private Symbol token(int type) {
     totalTokens++;
     if (mostrarTokens) {
@@ -1030,7 +1022,6 @@ public class CppLexer implements java_cup.runtime.Scanner {
     return new Symbol(type, yyline + 1, yycolumn + 1, yytext());
   }
 
-  /* Sobrecarga por si se necesita guardar un valor ya procesado */
   private Symbol token(int type, Object value) {
     totalTokens++;
     if (mostrarTokens) {
@@ -1040,9 +1031,7 @@ public class CppLexer implements java_cup.runtime.Scanner {
     return new Symbol(type, yyline + 1, yycolumn + 1, value);
   }
 
-  /* Reporta un error lexico y CONTINUA el analisis (recuperacion de errores).
-     Toda la informacion de diagnostico -tipo, linea, columna, lexema,
-     descripcion y sugerencia- se delega al manejador de errores.          */
+  /* Reporta un error lexico y CONTINUA el analisis (recuperacion de errores). */
   private void error(ManejadorErrores.Tipo tipo, String descripcion, String sugerencia) {
     errores.reportar(tipo, yyline + 1, yycolumn + 1, yytext(), descripcion, sugerencia);
   }

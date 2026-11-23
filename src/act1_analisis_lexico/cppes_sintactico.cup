@@ -236,6 +236,16 @@ parser code {:
         return sb.toString();
     }
 
+    /** "entero a, entero b" a partir de una lista de cualquier objeto. */
+    public String textosDe(java.util.ArrayList elementos) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < elementos.size(); i++) {
+            if (i > 0) { sb.append(", "); }
+            sb.append(elementos.get(i));
+        }
+        return sb.toString();
+    }
+
     /* ==============================================================
        DECLARACIONES
 
@@ -245,14 +255,40 @@ parser code {:
        es la comprobacion que distingue a un lenguaje estaticamente tipado.
        ============================================================== */
 
+    /* ==============================================================
+       MODIFICADORES DE ACCESO
+
+       El modificador se reduce ANTES que el miembro al que acompana, de
+       modo que basta con dejarlo aqui y que la declaracion lo recoja.
+       Tomarlo lo devuelve al valor por omision, para que no se arrastre
+       al miembro siguiente.
+       ============================================================== */
+    private String visibilidadPendiente = Simbolo.PUBLICO;
+
+    public void fijarVisibilidad(String v) { visibilidadPendiente = v; }
+
+    public String tomarVisibilidad() {
+        String v = visibilidadPendiente;
+        visibilidadPendiente = Simbolo.PUBLICO;
+        return v;
+    }
+
     public void declararMiembros(java.util.ArrayList ids, String categoria,
                                  String tipo, Expresion valorInicial) {
+        String visibilidad = tomarVisibilidad();
         for (int i = 0; i < ids.size(); i++) {
             Identificador x = (Identificador) ids.get(i);
             Simbolo s = tabla.declarar(x.getNombre(), categoria, tipo,
                                        x.getLinea(), x.getColumna());
+            s.setVisibilidad(visibilidad);
+
+            /* La regla de inicializacion depende de la categoria:
+               obligatoria en variables y constantes, opcional en atributos. */
+            tabla.verificarInicializacion(s, valorInicial != null,
+                                          x.getLinea(), x.getColumna());
+
             if (valorInicial != null) {
-                s.setInicializado(true);
+                s.setValor(valorInicial.getTexto());
                 tipos.verificarAsignacion(articulo(categoria), x.getNombre(),
                                           tipo, valorInicial,
                                           x.getLinea(), x.getColumna());
@@ -263,21 +299,26 @@ parser code {:
     /** Igual que lo anterior, pero dentro del ambito local de un metodo. */
     public void declararLocales(java.util.ArrayList ids, String tipo,
                                 Expresion valorInicial) {
-        tabla.abrirAmbitoLocal("(en curso)");
+        tabla.abrirAmbitoMetodo();
         declararMiembros(ids, Simbolo.VARIABLE, tipo, valorInicial);
     }
 
     public void declararConstante(String nombre, String tipo, Expresion valor,
                                   int linea, int columna) {
         Simbolo s = tabla.declarar(nombre, Simbolo.CONSTANTE, tipo, linea, columna);
-        s.setInicializado(true);
-        tipos.verificarAsignacion("la constante", nombre, tipo, valor, linea, columna);
+        s.setVisibilidad(tomarVisibilidad());
+        tabla.verificarInicializacion(s, valor != null, linea, columna);
+        if (valor != null) {
+            s.setValor(valor.getTexto());
+            tipos.verificarAsignacion("la constante", nombre, tipo, valor,
+                                      linea, columna);
+        }
     }
 
     public void declararParametro(String tipo, String nombre, int linea, int columna) {
-        tabla.abrirAmbitoLocal("(en curso)");
+        tabla.abrirAmbitoMetodo();
         Simbolo s = tabla.declarar(nombre, Simbolo.PARAMETRO, tipo, linea, columna);
-        s.setInicializado(true);
+        s.setInicializado(true);   /* recibe su valor en la llamada */
     }
 
     private String articulo(String categoria) {
@@ -307,52 +348,150 @@ parser code {:
     }
 
     /* ==============================================================
-       METODOS Y LLAMADAS
+       METODOS, CLASES Y CONTEXTO
 
-       El metodo se registra al reducir su regla, es decir, cuando ya se
-       analizo su cuerpo. Por eso una llamada a un metodo que todavia no se
-       ha declarado no produce error: el analizador es de una sola pasada y
-       resolver referencias hacia adelante exigiria una segunda.
+       Tres colaboradores mas, cada uno con una responsabilidad:
+
+         contexto  en que metodo estamos, cuantos ciclos nos envuelven y
+                   si ya hubo un 'retornar' con valor
+         metodos   si una llamada coincide con la firma declarada
+         clases    si un acceso objeto.miembro es valido y visible
        ============================================================== */
+    private final GeneradorCodigoIntermedio codigo = new GeneradorCodigoIntermedio();
+
+    public GeneradorCodigoIntermedio getCodigo() { return codigo; }
+
+    private final ContextoSemantico contexto = new ContextoSemantico(tipos);
+    private final ManejadorMetodos  metodos  = new ManejadorMetodos(tipos, tabla);
+    private final ManejadorClases   clases   = new ManejadorClases(tipos, tabla);
+
+    public ContextoSemantico getContexto() { return contexto; }
+    public ManejadorMetodos  getMetodos()  { return metodos;  }
+    public ManejadorClases   getClases()   { return clases;   }
+
+    /* Se conserva por compatibilidad con el reporte de la practica de
+       metodos. Desde esta practica la cantidad de argumentos es un ERROR
+       semantico y no una advertencia, porque el enunciado asi lo pide. */
     private int advertenciasSemanticas = 0;
 
     public int getAdvertenciasSemanticas() { return advertenciasSemanticas; }
 
-    public void registrarMetodo(String nombre, String tipoDeRetorno,
-                                int numeroDeParametros, int linea, int columna) {
-        tabla.declararMetodo(nombre, tipoDeRetorno, numeroDeParametros,
-                             linea, columna);
+    /**
+     * Se ejecuta al reconocer el ENCABEZADO de un metodo, antes de su
+     * cuerpo. Hace cuatro cosas, y el orden importa:
+     *
+     *   1) da de alta el metodo en el ambito de la clase, con su firma
+     *      completa, de modo que el cuerpo ya pueda llamarlo
+     *   2) le pone su nombre definitivo al ambito local, que los
+     *      parametros abrieron con un nombre provisional
+     *   3) activa el contexto del metodo, para validar 'retornar'
+     *   4) devuelve el encabezado para que la regla 'metodo' componga sus
+     *      mensajes cuando el cuerpo termine
+     */
+    public EncabezadoMetodo abrirMetodo(String tipoDeRetorno, String nombre,
+                                        java.util.ArrayList parametros,
+                                        int linea, int columna) {
+        EncabezadoMetodo h = new EncabezadoMetodo(tipoDeRetorno, nombre,
+                                                  parametros, linea, columna);
+        Simbolo m = tabla.declararMetodo(nombre, tipoDeRetorno,
+                                         h.getParametros(), linea, columna);
+        m.setVisibilidad(tomarVisibilidad());
+        tabla.nombrarAmbitoMetodo(nombre);
+        contexto.entrarMetodo(m);
+        codigo.setLineaActual(linea);
+        codigo.emitirInicioFuncion(nombre);
+        return h;
+    }
+
+    /** Cierra el metodo: comprueba el retorno obligatorio y el ambito. */
+    public void cerrarMetodo(EncabezadoMetodo h) {
+        contexto.salirMetodo(h.getLinea(), h.getColumna());
+        tabla.cerrarAmbitoMetodo(h.getNombre());
+        codigo.emitirFinFuncion(h.getNombre());
+        codigo.limpiarPila();
+    }
+
+    /* ==============================================================
+       APOYOS PARA LA GENERACION DE CODIGO
+       ============================================================== */
+
+    /**
+     * Cierre del encabezado de un ciclo con condicion al principio:
+     * emite el salto de salida y deja en las pilas la etiqueta de
+     * reinicio, la de 'continuar' y la de 'romper'.
+     */
+    public void abrirSalidaDeCiclo(Expresion condicion, int linea) {
+        codigo.setLineaActual(linea);
+        String salida = codigo.nuevaEtiqueta();
+        codigo.emitirSaltoSiFalso(condicion.getLugar(), salida);
+        codigo.apilarRuptura(salida);
+    }
+
+    /**
+     * Encabezado del ciclo 'para'. Recibe las dos posiciones que anotaron
+     * las marcas vacias:
+     *
+     *   posCondicion -> donde empieza el codigo de la condicion
+     *   posActualizacion -> donde empieza el codigo de la actualizacion
+     *
+     * La actualizacion se ESCRIBE en el encabezado pero se EJECUTA al
+     * final de cada vuelta, asi que su codigo se aparta y el cierre del
+     * ciclo lo vuelve a poner despues del cuerpo.
+     */
+    public void armarEncabezadoPara(Expresion condicion, int posCondicion,
+                                    int posActualizacion, int linea) {
+        codigo.apilarTramo(codigo.extraerDesde(posActualizacion));
+        codigo.setLineaActual(linea);
+
+        String reinicio = codigo.nuevaEtiqueta();
+        codigo.insertarEtiqueta(posCondicion, reinicio);
+        codigo.apilarEtiqueta(reinicio);
+
+        String salida = codigo.nuevaEtiqueta();
+        codigo.emitirSaltoSiFalso(condicion.getLugar(), salida);
+        codigo.apilarRuptura(salida);
+
+        /* 'continuar' en un 'para' no vuelve a la condicion: tiene que
+           pasar antes por la actualizacion, o el ciclo no avanzaria. */
+        codigo.apilarContinuacion(codigo.nuevaEtiqueta());
+    }
+
+    /** Un 'param' por argumento, en el orden en que se escribieron. */
+    public void emitirParametros(java.util.ArrayList argumentos) {
+        for (int i = 0; i < argumentos.size(); i++) {
+            codigo.emitirParametro(((Expresion) argumentos.get(i)).getLugar());
+        }
+    }
+
+    /** x = valor, por cada identificador de una declaracion con valor. */
+    public void emitirInicializacion(java.util.ArrayList ids, Expresion valor,
+                                     int linea) {
+        if (valor == null) { return; }
+        codigo.setLineaActual(linea);
+        for (int i = 0; i < ids.size(); i++) {
+            codigo.emitirAsignacion(((Identificador) ids.get(i)).getNombre(),
+                                    valor.getLugar());
+        }
+    }
+
+    /**
+     * Marca atributos y variables globales como observables: otro metodo
+     * puede leerlos, de modo que asignarles un valor nunca es codigo
+     * muerto aunque en este metodo no vuelva a leerse.
+     */
+    public void marcarObservables(java.util.ArrayList ids) {
+        for (int i = 0; i < ids.size(); i++) {
+            codigo.marcarObservable(((Identificador) ids.get(i)).getNombre());
+        }
     }
 
     /**
      * Verifica una llamada y devuelve el TIPO que produce, para que pueda
      * usarse dentro de una expresion.
-     *
-     * La cantidad de argumentos no es un error sintactico: la estructura de
-     * la llamada puede ser impecable y aun asi no coincidir con la
-     * definicion. Por eso se cuenta como ADVERTENCIA, en un contador aparte.
      */
-    public String verificarLlamada(String nombre, int numeroDeArgumentos,
+    public String verificarLlamada(String nombre, java.util.ArrayList argumentos,
                                    int linea, int columna) {
-
-        Simbolo m = tabla.buscar(nombre);
-
-        if (m == null || !Simbolo.METODO.equals(m.getCategoria())) {
-            return ManejadorTipos.INDETERMINADO;
-        }
-
-        int n = m.getNumeroDeParametros();
-        if (n != numeroDeArgumentos) {
-            advertenciasSemanticas++;
-            System.out.println("Advertencia semantica en linea " + linea
-                + ", columna " + columna + ": el metodo '" + nombre
-                + "' requiere " + n + " argumento(s) y se recibieron "
-                + numeroDeArgumentos + ".");
-            System.out.println("     (la estructura de la llamada es sintacticamente"
-                + " valida; la inconsistencia es semantica)");
-        }
-
-        return m.getTipo();
+        return metodos.validarLlamada(nombre, argumentos, linea, columna);
     }
 
     public void recuperado(String queSeDescarto) {
@@ -480,9 +619,10 @@ non terminal          archivo, lista_importaciones, importacion;
 non terminal          paquete_opcional, paquete, clase_principal, cuerpo_clase;
 non terminal          lista_globales, variable, constante_global;
 non terminal          miembro, atributo, constante_decl;
-non terminal String   ubicacion, tipo, tipo_primitivo;
+non terminal String   ubicacion, tipo, tipo_primitivo, encabezado_clase;
 non terminal Integer  lista_miembros, cuerpo_metodo;
 non terminal          metodo, lectura, escritura, asignacion;
+non terminal EncabezadoMetodo encabezado_metodo;
 non terminal String   elemento, lista_elementos;
 
 /* --- Estructuras de control --- */
@@ -497,7 +637,28 @@ non terminal Integer  lista_casos;
 non terminal Integer  sentencia, lista_sentencias, bloque, cuerpo_caso;
 
 /* --- Metodos con parametros, retorno y llamadas --- */
-non terminal String             parametro;
+non terminal Parametro          parametro;
+non terminal String             modificador_opcional;
+
+/* Encabezados factorizados: se reducen ANTES del cuerpo que gobiernan,
+   que es lo que permite saber si 'romper' y 'continuar' estan dentro de
+   un contexto que los admita. */
+non terminal String             encabezado_mientras, encabezado_para;
+non terminal                    inicio_hacer, inicio_mientras;
+non terminal Expresion          encabezado_segun;
+
+/* El 'si' tambien se factoriza, pero por una razon de GENERACION DE
+   CODIGO y no de contexto: el salto condicional debe emitirse ANTES del
+   bloque, y el bloque se reduce antes que la seleccion completa.        */
+non terminal String             encabezado_si, encabezado_caso;
+non terminal                    marca_sino;
+
+/* MARCA VACIA. No reconoce ningun token: su unico trabajo es REDUCIRSE
+   en un punto intermedio de otra regla para anotar en que posicion de la
+   lista de instrucciones vamos. Con esa posicion se puede insertar una
+   etiqueta delante de un tramo ya emitido, o mover el tramo completo.
+   Es la tecnica de los "no terminales marcadores".                      */
+non terminal Integer            marca_codigo;
 non terminal java.util.ArrayList parametros_opcionales, lista_parametros;
 non terminal java.util.ArrayList lista_argumentos;
 
@@ -515,6 +676,7 @@ non terminal java.util.ArrayList lista_argumentos;
    concatenaban la expresion en un mensaje siguen funcionando sin cambios.
    ================================================================== */
 non terminal Expresion  expresion, valor, condicion, llamada_metodo;
+non terminal Expresion  acceso_miembro, llamada_miembro;
 
 /* Los identificadores de una declaracion, cada uno con su posicion. */
 non terminal java.util.ArrayList lista_identificadores;
@@ -598,12 +760,15 @@ constante_global ::= CONSTANTE:c tipo:t IDENTIFICADOR:id ASIGNA valor:v PUNTO_CO
 
 variable ::= tipo:t lista_identificadores:ids PUNTO_COMA
              {: parser.declararMiembros(ids, Simbolo.VARIABLE, t, null);
+                parser.marcarObservables(ids);
                 parser.ok("Declaracion de variable reconocida: "
                           + t + " " + parser.listaDeNombres(ids),
                           tleft, tright); :}
 
            | tipo:t lista_identificadores:ids ASIGNA valor:v PUNTO_COMA
              {: parser.declararMiembros(ids, Simbolo.VARIABLE, t, v);
+                parser.marcarObservables(ids);
+                parser.emitirInicializacion(ids, v, tleft);
                 parser.ok("Inicializacion de variable reconocida: "
                           + t + " " + parser.listaDeNombres(ids) + " = " + v,
                           tleft, tright); :}
@@ -683,20 +848,29 @@ ubicacion ::= IDENTIFICADOR:id
 ;
 
 /* ------------------------------------------------------------------
-   clase_principal -> 'clase' identificador cuerpo_clase ';'
+   clase_principal -> encabezado_clase cuerpo_clase ';'
+
+   El encabezado se separo en su propia regla para que se REDUZCA ANTES
+   que el cuerpo. Eso da el punto exacto donde abrir el ambito de la
+   clase, de modo que los atributos y metodos que vienen despues ya
+   encuentren ese ambito abierto y conozcan su nombre. Sin esta
+   separacion, 'clase_principal' se reduciria al final, cuando los
+   miembros ya se habrian registrado en el ambito equivocado.
    ------------------------------------------------------------------ */
-clase_principal ::= CLASE:c IDENTIFICADOR:id cuerpo_clase PUNTO_COMA
-                    {: parser.ok("Clase principal reconocida correctamente: " + id,
-                                 cleft, cright); :}
+clase_principal ::= encabezado_clase:id cuerpo_clase PUNTO_COMA
+                    {: parser.getTabla().cerrarAmbitoClase();
+                       parser.ok("Clase principal reconocida correctamente: " + id,
+                                 idleft, idright); :}
 
                   /* ERROR RECUPERABLE: falta el punto y coma de cierre. */
-                  | CLASE:c IDENTIFICADOR:id cuerpo_clase
-                    {: parser.reportarError(
+                  | encabezado_clase:id cuerpo_clase
+                    {: parser.getTabla().cerrarAmbitoClase();
+                       parser.reportarError(
                            "falta el punto y coma despues de cerrar la clase",
-                           cleft, cright, sym.CLASE, "clase");
+                           idleft, idright, sym.CLASE, "clase");
                        parser.recuperado("la falta del punto y coma");
                        parser.ok("Clase principal reconocida correctamente: " + id,
-                                 cleft, cright); :}
+                                 idleft, idright); :}
 
                   /* ERROR RECUPERABLE: falta el nombre de la clase. */
                   | CLASE:c cuerpo_clase PUNTO_COMA
@@ -708,6 +882,18 @@ clase_principal ::= CLASE:c IDENTIFICADOR:id cuerpo_clase PUNTO_COMA
                   /* ERROR RECUPERABLE: declaracion de clase irreconocible. */
                   | CLASE:c error PUNTO_COMA
                     {: parser.recuperado("la declaracion de clase mal formada"); :}
+;
+
+/* ------------------------------------------------------------------
+   encabezado_clase -> 'clase' identificador
+
+   Aqui se da de alta la clase en la tabla de simbolos, se comprueba que
+   su nombre siga PascalCase y se abre el ambito que llevara su nombre.
+   ------------------------------------------------------------------ */
+encabezado_clase ::= CLASE IDENTIFICADOR:id
+                     {: RESULT = id;
+                        parser.getTabla().declararClase(id, idleft, idright);
+                        parser.getTabla().abrirAmbitoClase(id); :}
 ;
 
 /* ------------------------------------------------------------------
@@ -746,9 +932,9 @@ lista_miembros ::= lista_miembros:l miembro
                    {: RESULT = Integer.valueOf(0); :}
 ;
 
-miembro ::= atributo
-          | constante_decl
-          | metodo
+miembro ::= modificador_opcional atributo
+          | modificador_opcional constante_decl
+          | modificador_opcional metodo
 
           /* ERROR RECUPERABLE: miembro irreconocible.
              El punto y coma actua como punto de sincronizacion. */
@@ -757,16 +943,53 @@ miembro ::= atributo
 ;
 
 /* ------------------------------------------------------------------
+   modificador_opcional -> 'publico' | 'privado' | 'protegido' | vacio
+
+   El modificador se reduce ANTES del miembro al que acompana, de modo
+   que basta con dejarlo en el parser y que la declaracion lo recoja.
+
+   Sin modificador explicito el miembro es PUBLICO. C++ usaria 'private'
+   por omision en una 'class', pero las practicas anteriores declaran sus
+   miembros sin modificador y los usan entre metodos de la misma clase:
+   tomar 'privado' por omision habria invalidado codigo ya correcto.
+   ------------------------------------------------------------------ */
+modificador_opcional ::= PUBLICO:m
+                         {: RESULT = Simbolo.PUBLICO;
+                            parser.fijarVisibilidad(Simbolo.PUBLICO);
+                            parser.ok("Modificador de acceso reconocido: publico",
+                                      mleft, mright); :}
+
+                       | PRIVADO:m
+                         {: RESULT = Simbolo.PRIVADO;
+                            parser.fijarVisibilidad(Simbolo.PRIVADO);
+                            parser.ok("Modificador de acceso reconocido: privado",
+                                      mleft, mright); :}
+
+                       | PROTEGIDO:m
+                         {: RESULT = Simbolo.PROTEGIDO;
+                            parser.fijarVisibilidad(Simbolo.PROTEGIDO);
+                            parser.ok("Modificador de acceso reconocido: protegido",
+                                      mleft, mright); :}
+
+                       | /* vacio */
+                         {: RESULT = Simbolo.PUBLICO;
+                            parser.fijarVisibilidad(Simbolo.PUBLICO); :}
+;
+
+/* ------------------------------------------------------------------
    atributo -> tipo lista_identificadores ('=' valor)? ';'
    ------------------------------------------------------------------ */
 atributo ::= tipo:t lista_identificadores:ids PUNTO_COMA
              {: parser.declararMiembros(ids, Simbolo.ATRIBUTO, t, null);
+                parser.marcarObservables(ids);
                 parser.ok("Declaracion de atributo reconocida: "
                           + t + " " + parser.listaDeNombres(ids),
                           tleft, tright); :}
 
            | tipo:t lista_identificadores:ids ASIGNA valor:v PUNTO_COMA
              {: parser.declararMiembros(ids, Simbolo.ATRIBUTO, t, v);
+                parser.marcarObservables(ids);
+                parser.emitirInicializacion(ids, v, tleft);
                 parser.ok("Declaracion de atributo con inicializacion: "
                           + t + " " + parser.listaDeNombres(ids) + " = " + v,
                           tleft, tright); :}
@@ -792,6 +1015,9 @@ atributo ::= tipo:t lista_identificadores:ids PUNTO_COMA
    ------------------------------------------------------------------ */
 constante_decl ::= CONSTANTE:c tipo:t IDENTIFICADOR:id ASIGNA valor:v PUNTO_COMA
                    {: parser.declararConstante(id, t, v, idleft, idright);
+                      parser.getCodigo().marcarObservable(id);
+                      parser.getCodigo().setLineaActual(idleft);
+                      parser.getCodigo().emitirAsignacion(id, v.getLugar());
                       parser.ok("Declaracion de constante reconocida: "
                                 + t + " " + id + " = " + v, cleft, cright); :}
 
@@ -887,48 +1113,66 @@ valor ::= LIT_ENTERO:x       {: RESULT = new Expresion(x, ManejadorTipos.ENTERO)
    pertenece al conjunto SIGUIENTE de lista_identificadores: con un
    solo token de anticipacion basta para distinguirlos.
    ------------------------------------------------------------------ */
-metodo ::= tipo:t IDENTIFICADOR:id PAR_IZQ parametros_opcionales:ps PAR_DER
-           LLAVE_IZQ cuerpo_metodo:n LLAVE_DER
-           {: parser.getTabla().cerrarAmbitoLocal(id);
-              parser.registrarMetodo(id, t, ps.size(), idleft, idright);
+metodo ::= encabezado_metodo:h LLAVE_IZQ cuerpo_metodo:n LLAVE_DER
+           {: parser.cerrarMetodo(h);
 
-              String firma = t + " " + id + "(" + String.join(", ", ps) + ")";
+              /* Un encabezado mal formado ya se reporto como error. No se
+                 anuncia ademas como reconocido: la firma que se imprimiria
+                 no es la que el programador escribio.                     */
+              if (!h.tieneError()) {
 
-              if (ps.isEmpty()) {
-                  parser.ok("Metodo sin parametros reconocido: " + firma, tleft, tright);
-              } else {
-                  parser.ok("Metodo con parametros reconocido: " + firma
-                            + " con " + ps.size() + " parametro(s)", tleft, tright);
-              }
+                  if (h.getNumeroDeParametros() == 0) {
+                      parser.ok("Metodo sin parametros reconocido: " + h.getFirma(),
+                                h.getLinea(), h.getColumna());
+                  } else {
+                      parser.ok("Metodo con parametros reconocido: " + h.getFirma()
+                                + " con " + h.getNumeroDeParametros() + " parametro(s)",
+                                h.getLinea(), h.getColumna());
+                  }
 
-              if ("vacio".equals(t)) {
-                  parser.ok("Metodo sin valor de retorno reconocido: " + id,
-                            tleft, tright);
-              } else {
-                  parser.ok("Metodo con valor de retorno reconocido: " + id
-                            + " devuelve " + t, tleft, tright);
-              }
+                  if (h.devuelveVacio()) {
+                      parser.ok("Metodo sin valor de retorno reconocido: " + h.getNombre(),
+                                h.getLinea(), h.getColumna());
+                  } else {
+                      parser.ok("Metodo con valor de retorno reconocido: " + h.getNombre()
+                                + " devuelve " + h.getTipoDeRetorno(),
+                                h.getLinea(), h.getColumna());
+                  }
 
-              parser.ok("Cuerpo del metodo con " + n + " sentencia(s)", tleft, tright); :}
+                  parser.ok("Cuerpo del metodo con " + n + " sentencia(s)",
+                            h.getLinea(), h.getColumna());
+              } :}
+;
 
-         /* ERROR RECUPERABLE: coma sobrante al final de los parametros */
-         | tipo:t IDENTIFICADOR:id PAR_IZQ lista_parametros:ps COMA:c PAR_DER
-           LLAVE_IZQ cuerpo_metodo:n LLAVE_DER
-           {: parser.getTabla().cerrarAmbitoLocal(id);
-              parser.registrarMetodo(id, t, ps.size(), idleft, idright);
-              parser.reportarError(
-                  "sobra la coma al final de la lista de parametros",
-                  cleft, cright, sym.COMA, ",");
-              parser.recuperado("la coma final sin parametro"); :}
+/* ------------------------------------------------------------------
+   encabezado_metodo -> tipo identificador '(' parametros_opcionales ')'
 
-         /* ERROR RECUPERABLE: falta el parentesis despues del nombre */
-         | tipo:t IDENTIFICADOR:id LLAVE_IZQ:li cuerpo_metodo:n LLAVE_DER
-           {: parser.getTabla().cerrarAmbitoLocal(id);
-              parser.registrarMetodo(id, t, 0, idleft, idright);
-              parser.reportarError(
-                  "se esperaba '(' despues del nombre del metodo " + id,
-                  lileft, liright, sym.LLAVE_IZQ, "{");
-              parser.recuperado("la lista de parametros ausente"); :}
+   Igual que con la clase, el encabezado se separo para que se REDUZCA
+   ANTES que el cuerpo. Eso permite dos cosas que antes no se podian:
+   dar de alta el metodo en la tabla de simbolos antes de analizar su
+   cuerpo, y ponerle al ambito local el nombre del metodo, de modo que
+   los errores dentro del cuerpo puedan nombrarlo.
+   ------------------------------------------------------------------ */
+encabezado_metodo ::= tipo:t IDENTIFICADOR:id PAR_IZQ parametros_opcionales:ps PAR_DER
+                      {: RESULT = parser.abrirMetodo(t, id, ps, idleft, idright); :}
+
+                    /* ERROR RECUPERABLE: coma sobrante al final */
+                    | tipo:t IDENTIFICADOR:id PAR_IZQ lista_parametros:ps COMA:c PAR_DER
+                      {: RESULT = parser.abrirMetodo(t, id, ps, idleft, idright);
+                         RESULT.marcarConError();
+                         parser.reportarError(
+                             "sobra la coma al final de la lista de parametros",
+                             cleft, cright, sym.COMA, ",");
+                         parser.recuperado("la coma final sin parametro"); :}
+
+                    /* ERROR RECUPERABLE: falta el parentesis tras el nombre */
+                    | tipo:t IDENTIFICADOR:id
+                      {: RESULT = parser.abrirMetodo(t, id, null, idleft, idright);
+                         RESULT.marcarConError();
+                         parser.reportarError(
+                             "se esperaba '(' despues del nombre del metodo " + id,
+                             idleft, idright, sym.IDENTIFICADOR, id);
+                         parser.recuperado("la lista de parametros ausente"); :}
 ;
 
 /* ------------------------------------------------------------------
@@ -938,7 +1182,7 @@ metodo ::= tipo:t IDENTIFICADOR:id PAR_IZQ parametros_opcionales:ps PAR_DER
 parametros_opcionales ::= lista_parametros:l
                           {: RESULT = l;
                              parser.ok("Lista de parametros reconocida: "
-                                       + String.join(", ", l), lleft, lright); :}
+                                       + parser.textosDe(l), lleft, lright); :}
 
                         | /* vacio */
                           {: RESULT = new java.util.ArrayList(); :}
@@ -973,7 +1217,7 @@ lista_parametros ::= parametro:p
 ;
 
 parametro ::= tipo:t IDENTIFICADOR:id
-              {: RESULT = t + " " + id;
+              {: RESULT = new Parametro(t, id, idleft, idright);
                  /* El parametro entra al ambito local ANTES de que se
                     analice el cuerpo, porque el analizador es ascendente y
                     esta regla se reduce antes que 'cuerpo_metodo'.        */
@@ -981,7 +1225,7 @@ parametro ::= tipo:t IDENTIFICADOR:id
 
             /* ERROR RECUPERABLE: parametro sin identificador */
             | tipo:t
-              {: RESULT = t + " <sin nombre>";
+              {: RESULT = new Parametro(t, null, tleft, tright);
                  parser.reportarError(
                      "se esperaba un identificador para el parametro de tipo " + t,
                      tleft, tright, sym.IDENTIFICADOR, t);
@@ -1011,14 +1255,17 @@ declaracion_local ::= tipo_primitivo:t lista_identificadores:ids PUNTO_COMA
                     | tipo_primitivo:t lista_identificadores:ids
                       ASIGNA expresion:e PUNTO_COMA
                       {: parser.declararLocales(ids, t, e);
+                         parser.emitirInicializacion(ids, e, tleft);
                          parser.ok("Declaracion local con inicializacion: "
                                    + t + " " + parser.listaDeNombres(ids)
                                    + " = " + e, tleft, tright); :}
 
                     | CONSTANTE:c tipo_primitivo:t IDENTIFICADOR:id
                       ASIGNA expresion:e PUNTO_COMA
-                      {: parser.getTabla().abrirAmbitoLocal("(en curso)");
+                      {: parser.getTabla().abrirAmbitoMetodo();
                          parser.declararConstante(id, t, e, idleft, idright);
+                         parser.getCodigo().setLineaActual(idleft);
+                         parser.getCodigo().emitirAsignacion(id, e.getLugar());
                          parser.ok("Declaracion de constante local reconocida: "
                                    + t + " " + id + " = " + e, cleft, cright); :}
 ;
@@ -1046,6 +1293,11 @@ sentencia ::= lectura     {: RESULT = Integer.valueOf(0); :}
             | ciclo_para          {: RESULT = Integer.valueOf(1); :}
 
             /* ---- Llamada a metodo utilizada como SENTENCIA ---- */
+            | llamada_miembro:c PUNTO_COMA
+              {: RESULT = Integer.valueOf(0);
+                 parser.ok("Llamada a miembro utilizada como sentencia: " + c,
+                           cleft, cright); :}
+
             | llamada_metodo:c PUNTO_COMA
               {: RESULT = Integer.valueOf(0);
                  parser.ok("Llamada utilizada como sentencia: " + c, cleft, cright); :}
@@ -1053,11 +1305,19 @@ sentencia ::= lectura     {: RESULT = Integer.valueOf(0); :}
             /* ---- retorno -> 'retornar' expresion ';' ---- */
             | RETORNAR:r expresion:e PUNTO_COMA
               {: RESULT = Integer.valueOf(0);
+                 /* Comprueba que estemos dentro de un metodo y que el tipo
+                    de la expresion sea compatible con el declarado.      */
+                 parser.getContexto().validarRetornoConValor(e, rleft, rright);
+                 parser.getCodigo().setLineaActual(rleft);
+                 parser.getCodigo().emitirRetorno(e.getLugar());
                  parser.ok("Retorno reconocido: retornar " + e, rleft, rright); :}
 
             /* ---- retorno sin expresion: valido en metodos de tipo 'vacio' ---- */
             | RETORNAR:r PUNTO_COMA
               {: RESULT = Integer.valueOf(0);
+                 parser.getContexto().validarRetornoSinValor(rleft, rright);
+                 parser.getCodigo().setLineaActual(rleft);
+                 parser.getCodigo().emitirRetorno(null);
                  parser.ok("Retorno sin expresion reconocido: retornar", rleft, rright); :}
 
             /* ERROR RECUPERABLE: falta el parentesis de cierre de la llamada */
@@ -1079,8 +1339,28 @@ sentencia ::= lectura     {: RESULT = Integer.valueOf(0); :}
             /* ---- Interrupcion de un caso ---- */
             | ROMPER:rp PUNTO_COMA
               {: RESULT = Integer.valueOf(0);
+                 /* Solo es valida dentro de un ciclo o de un 'segun'. */
+                 parser.getContexto().validarRomper(rpleft, rpright);
+                 parser.getCodigo().setLineaActual(rpleft);
+                 if (parser.getCodigo().cimaDeRupturas() != null) {
+                     parser.getCodigo().emitirGoto(
+                         parser.getCodigo().cimaDeRupturas());
+                 }
                  parser.ok("Sentencia de interrupcion reconocida: romper",
                            rpleft, rpright); :}
+
+            /* ---- Continuacion de un ciclo ---- */
+            | CONTINUAR:ct PUNTO_COMA
+              {: RESULT = Integer.valueOf(0);
+                 /* Solo es valida dentro de un ciclo. */
+                 parser.getContexto().validarContinuar(ctleft, ctright);
+                 parser.getCodigo().setLineaActual(ctleft);
+                 if (parser.getCodigo().cimaDeContinuaciones() != null) {
+                     parser.getCodigo().emitirGoto(
+                         parser.getCodigo().cimaDeContinuaciones());
+                 }
+                 parser.ok("Sentencia de continuacion reconocida: continuar",
+                           ctleft, ctright); :}
 
             /* ERROR RECUPERABLE: 'sino' suelto, sin un 'si' que lo preceda */
             | SINO:s bloque
@@ -1108,6 +1388,11 @@ lectura ::= LEER:l PAR_IZQ lista_identificadores:ids PAR_DER PUNTO_COMA
                    parser.getTabla().destinoDeAsignacion(x.getNombre(),
                                                          x.getLinea(),
                                                          x.getColumna());
+               }
+               parser.getCodigo().setLineaActual(lleft);
+               for (int i = 0; i < ids.size(); i++) {
+                   parser.getCodigo().emitirLectura(
+                       ((Identificador) ids.get(i)).getNombre());
                }
                parser.ok("Sentencia de lectura reconocida: leer("
                          + parser.listaDeNombres(ids) + ")",
@@ -1169,7 +1454,12 @@ lista_elementos ::= elemento:e
    Las tres primeras alternativas del enunciado ya estan contenidas en
    'expresion', asi que declararlas por separado haria la gramatica
    ambigua. Se deja una sola alternativa.                              */
-elemento ::= expresion:e {: RESULT = e.getTexto(); :}
+elemento ::= expresion:e
+             {: RESULT = e.getTexto();
+                /* Se emite aqui y no en 'escritura' porque 'elemento' se
+                   reduce una vez por argumento y en orden de aparicion. */
+                parser.getCodigo().setLineaActual(eleft);
+                parser.getCodigo().emitirImpresion(e.getLugar()); :}
 ;
 
 /* ------------------------------------------------------------------
@@ -1179,6 +1469,8 @@ elemento ::= expresion:e {: RESULT = e.getTexto(); :}
    inicializacion y actualizacion del ciclo 'para'. */
 asignacion_simple ::= IDENTIFICADOR:id ASIGNA expresion:e
                       {: RESULT = id + " = " + e;
+                         parser.getCodigo().setLineaActual(idleft);
+                         parser.getCodigo().emitirAsignacion(id, e.getLugar());
                          /* Aqui se concentran dos de las comprobaciones que
                             pide el enunciado: que el destino exista y sea
                             modificable (no una constante), y que el tipo del
@@ -1218,57 +1510,73 @@ asignacion ::= asignacion_simple:a PUNTO_COMA
    a sus operandos inmediatos.                                            */
 expresion ::= expresion:a MAS:o expresion:b
               {: String texto = a + " + " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().aritmetica("+", a, b, oleft, oright));
+                     parser.getTipos().aritmetica("+", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("+", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion aritmetica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a MENOS:o expresion:b
               {: String texto = a + " - " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().aritmetica("-", a, b, oleft, oright));
+                     parser.getTipos().aritmetica("-", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("-", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion aritmetica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a POR:o expresion:b
               {: String texto = a + " * " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().aritmetica("*", a, b, oleft, oright));
+                     parser.getTipos().aritmetica("*", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("*", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion aritmetica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a ENTRE:o expresion:b
               {: String texto = a + " / " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().aritmetica("/", a, b, oleft, oright));
+                     parser.getTipos().aritmetica("/", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("/", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion aritmetica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a MODULO:o expresion:b
               {: String texto = a + " % " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().aritmetica("%", a, b, oleft, oright));
+                     parser.getTipos().aritmetica("%", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("%", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion aritmetica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a AND_LOGICO:o expresion:b
               {: String texto = a + " && " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().logica("&&", a, b, oleft, oright));
+                     parser.getTipos().logica("&&", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("&&", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion logica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a OR_LOGICO:o expresion:b
               {: String texto = a + " || " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().logica("||", a, b, oleft, oright));
+                     parser.getTipos().logica("||", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("||", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion logica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | NOT_LOGICO:o expresion:a
               {: String texto = "!" + a;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().negacion(a, oleft, oright));
+                     parser.getTipos().negacion(a, oleft, oright),
+                     parser.getCodigo().emitirUnaria("!", a.getLugar()));
                  parser.ok("Expresion logica reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
@@ -1276,12 +1584,14 @@ expresion ::= expresion:a MAS:o expresion:b
                lugar de la del menos binario. En CUP el %prec se escribe
                DESPUES del bloque de accion, no antes.                   */
             | MENOS:o expresion:a
-              {: RESULT = new Expresion("-" + a,
-                     parser.getTipos().menosUnario(a, oleft, oright)); :} %prec NEGATIVO
+              {: parser.getCodigo().setLineaActual(oleft);
+                 RESULT = new Expresion("-" + a,
+                     parser.getTipos().menosUnario(a, oleft, oright),
+                     parser.getCodigo().emitirUnaria("-", a.getLugar())); :} %prec NEGATIVO
 
             /* El parentesis agrupa pero no altera el tipo. */
             | PAR_IZQ expresion:a PAR_DER
-              {: RESULT = new Expresion("(" + a + ")", a.getTipo()); :}
+              {: RESULT = new Expresion("(" + a + ")", a.getTipo(), a.getLugar()); :}
 
             /* ---- HOJAS DEL ARBOL ----
                Un identificador obtiene su tipo de la Tabla de Simbolos, que
@@ -1330,15 +1640,30 @@ condicion ::= expresion:e
 ;
 
 /* ------------------------------------------------------------------
+   marca_codigo -> (vacio)
+
+   Se reduce sin consumir nada y devuelve cuantas instrucciones hay
+   emitidas en ese instante. Es el unico modo de que una regla sepa
+   DONDE empieza un tramo intermedio de su propio cuerpo, porque el
+   analizador ascendente solo le entrega el resultado final.
+   ------------------------------------------------------------------ */
+marca_codigo ::= /* vacio */
+                 {: RESULT = Integer.valueOf(parser.getCodigo().posicion()); :}
+;
+
+/* ------------------------------------------------------------------
    seleccion_simple -> 'si' '(' condicion ')' bloque
    ------------------------------------------------------------------ */
-seleccion_simple ::= SI:s PAR_IZQ condicion:c PAR_DER bloque:n
-                     {: parser.getTipos().verificarCondicion("si", c, sleft, sright);
+seleccion_simple ::= encabezado_si:c bloque:n
+                     {: /* Aqui termina el bloque: se coloca la etiqueta a la
+                           que salta el 'ifFalse' emitido por el encabezado. */
+                        parser.getCodigo().emitirEtiqueta(
+                            parser.getCodigo().desapilarEtiqueta());
                         parser.ok("Seleccion simple reconocida: si (" + c + ")",
-                                  sleft, sright);
+                                  cleft, cright);
                         if (n.intValue() > 0) {
                             parser.ok("Estructura anidada reconocida dentro del 'si'",
-                                      sleft, sright);
+                                      cleft, cright);
                         } :} %prec SIN_SINO
 
                    /* ERROR RECUPERABLE: condicion sin parentesis.
@@ -1359,23 +1684,80 @@ seleccion_simple ::= SI:s PAR_IZQ condicion:c PAR_DER bloque:n
    No hay conflicto de 'sino colgante' porque las llaves del bloque son
    obligatorias: 'sino' nunca puede seguir a una sentencia suelta.
    ------------------------------------------------------------------ */
-seleccion_doble ::= SI:s PAR_IZQ condicion:c PAR_DER bloque:n1 SINO bloque:n2
-                    {: parser.getTipos().verificarCondicion("si", c, sleft, sright);
+seleccion_doble ::= encabezado_si:c bloque:n1 marca_sino bloque:n2
+                    {: /* Fin del bloque del 'sino': la etiqueta de salida. */
+                       parser.getCodigo().emitirEtiqueta(
+                           parser.getCodigo().desapilarEtiqueta());
                        parser.ok("Seleccion doble reconocida: si (" + c + ") ... sino",
-                                 sleft, sright);
+                                 cleft, cright);
                        if (n1.intValue() + n2.intValue() > 0) {
                            parser.ok("Estructura anidada reconocida dentro del 'si/sino'",
-                                     sleft, sright);
+                                     cleft, cright);
                        } :}
+;
+
+/* ------------------------------------------------------------------
+   ENCABEZADO DEL 'SI'  ->  'si' '(' condicion ')'
+
+        si (c) { A }            si (c) { A } sino { B }
+        ------------            -----------------------
+        ifFalse c goto L1       ifFalse c goto L1
+        ... A ...               ... A ...
+        L1:                     goto L2
+                                L1:
+                                ... B ...
+                                L2:
+
+   El 'ifFalse' tiene que salir ANTES del bloque, y el bloque se reduce
+   antes que la seleccion. Por eso el encabezado es una regla aparte: al
+   reducirse emite el salto y deja la etiqueta pendiente en la pila.
+   ------------------------------------------------------------------ */
+encabezado_si ::= SI:s PAR_IZQ condicion:c PAR_DER
+                  {: RESULT = c.getTexto();
+                     parser.getTipos().verificarCondicion("si", c, sleft, sright);
+                     parser.getCodigo().setLineaActual(sleft);
+                     String falso = parser.getCodigo().nuevaEtiqueta();
+                     parser.getCodigo().emitirSaltoSiFalso(c.getLugar(), falso);
+                     parser.getCodigo().apilarEtiqueta(falso); :}
+;
+
+/* La palabra 'sino' tambien necesita su propia regla: entre los dos
+   bloques hay que cerrar el primero con un salto a la salida y abrir el
+   segundo con la etiqueta del caso falso. Ese punto intermedio no existe
+   como reduccion en la regla completa.                                  */
+marca_sino ::= SINO
+               {: String salida = parser.getCodigo().nuevaEtiqueta();
+                  parser.getCodigo().emitirGoto(salida);
+                  parser.getCodigo().emitirEtiqueta(
+                      parser.getCodigo().desapilarEtiqueta());
+                  parser.getCodigo().apilarEtiqueta(salida); :}
 ;
 
 /* ------------------------------------------------------------------
    seleccion_multiple -> 'segun' '(' expresion ')' '{' lista_casos defecto? '}'
    ------------------------------------------------------------------ */
-seleccion_multiple ::= SEGUN:g PAR_IZQ expresion:e PAR_DER
-                       LLAVE_IZQ lista_casos:n defecto_opcional LLAVE_DER
-                       {: parser.ok("Seleccion multiple reconocida: segun (" + e
-                                    + ") con " + n + " caso(s)", gleft, gright); :}
+seleccion_multiple ::= encabezado_segun:e lista_casos:n defecto_opcional LLAVE_DER
+                       {: parser.getContexto().salirSegun();
+                          /* Salida comun de todos los casos y destino de
+                             cada 'romper' de dentro.                      */
+                          parser.getCodigo().emitirEtiqueta(
+                              parser.getCodigo().cimaDeRupturas());
+                          parser.getCodigo().desapilarRuptura();
+                          parser.getCodigo().desapilarValorSegun();
+                          parser.ok("Seleccion multiple reconocida: segun (" + e
+                                    + ") con " + n + " caso(s)", eleft, eright); :}
+;
+
+/* El 'segun' tambien admite 'romper', de modo que necesita el mismo
+   marcador que los ciclos: una regla que se reduzca antes de los casos. */
+encabezado_segun ::= SEGUN:g PAR_IZQ expresion:e PAR_DER LLAVE_IZQ
+                     {: RESULT = e;
+                        parser.getContexto().entrarSegun();
+                        parser.getCodigo().setLineaActual(gleft);
+                        /* El valor se evalua UNA vez; cada caso lo compara. */
+                        parser.getCodigo().apilarValorSegun(e.getLugar());
+                        parser.getCodigo().apilarRuptura(
+                            parser.getCodigo().nuevaEtiqueta()); :}
 ;
 
 lista_casos ::= lista_casos:l caso
@@ -1384,14 +1766,33 @@ lista_casos ::= lista_casos:l caso
                 {: RESULT = Integer.valueOf(1); :}
 ;
 
-caso ::= CASO:c valor:v DOS_PUNTOS cuerpo_caso
-         {: parser.ok("Caso reconocido: caso " + v, cleft, cright); :}
+caso ::= encabezado_caso:v cuerpo_caso
+         {: /* Fin del caso: etiqueta a la que salta la comparacion fallida. */
+            parser.getCodigo().emitirEtiqueta(
+                parser.getCodigo().desapilarEtiqueta());
+            parser.ok("Caso reconocido: caso " + v, vleft, vright); :}
 
        /* ERROR RECUPERABLE: falta el valor del caso */
        | CASO:c DOS_PUNTOS cuerpo_caso
          {: parser.reportarError("se esperaba un valor despues de 'caso'",
                                  cleft, cright, sym.CASO, "caso");
             parser.recuperado("el caso sin valor"); :}
+;
+
+/* El encabezado del caso, otra vez separado para emitir antes del cuerpo:
+
+        t = <valor del segun> == v
+        ifFalse t goto Lsig
+        ... cuerpo ...
+        Lsig:                                                            */
+encabezado_caso ::= CASO:c valor:v DOS_PUNTOS
+                    {: RESULT = v.getTexto();
+                       parser.getCodigo().setLineaActual(cleft);
+                       String igual = parser.getCodigo().emitirBinaria("==",
+                           parser.getCodigo().cimaDeValoresSegun(), v.getLugar());
+                       String siguiente = parser.getCodigo().nuevaEtiqueta();
+                       parser.getCodigo().emitirSaltoSiFalso(igual, siguiente);
+                       parser.getCodigo().apilarEtiqueta(siguiente); :}
 ;
 
 defecto_opcional ::= defecto
@@ -1406,57 +1807,176 @@ cuerpo_caso ::= lista_sentencias:n {: RESULT = n; :}
 ;
 
 /* ------------------------------------------------------------------
-   ciclo_mientras -> 'mientras' '(' condicion ')' bloque
-   ------------------------------------------------------------------ */
-ciclo_mientras ::= MIENTRAS:m PAR_IZQ condicion:c PAR_DER bloque:n
-                   {: parser.getTipos().verificarCondicion("mientras", c, mleft, mright);
-                      parser.ok("Ciclo mientras reconocido: mientras (" + c + ")",
-                                mleft, mright);
-                      if (n.intValue() > 0) {
-                          parser.ok("Estructura anidada reconocida dentro del 'mientras'",
-                                    mleft, mright);
-                      } :}
+   CICLOS CON ENCABEZADO FACTORIZADO
 
-                 /* ERROR RECUPERABLE: falta el parentesis de cierre */
-                 | MIENTRAS:m PAR_IZQ condicion:c bloque:n
-                   {: parser.reportarError(
-                          "se esperaba ')' para cerrar la condicion del ciclo mientras",
-                          nleft, nright, sym.LLAVE_IZQ, "{");
-                      parser.recuperado("el parentesis de cierre faltante"); :}
+   Los encabezados se separaron por la misma razon que los de la clase y
+   el metodo, pero aqui el motivo es otro: 'romper' y 'continuar' deben
+   saber si estan dentro de un ciclo, y el cuerpo del ciclo se reduce
+   ANTES que el ciclo mismo. Al reducirse el encabezado se incrementa la
+   profundidad de ciclo; al reducirse el ciclo completo se decrementa.
+   Entre esos dos momentos se analiza el cuerpo, que es justo cuando esas
+   dos sentencias necesitan preguntar.
+   ------------------------------------------------------------------ */
+ciclo_mientras ::= encabezado_mientras:h bloque:n
+                   {: parser.getContexto().salirCiclo();
+                      /* Fin del cuerpo: volver a evaluar la condicion y
+                         colocar la salida. Se hace siempre, incluso si el
+                         encabezado traia error, para que las pilas de
+                         etiquetas queden equilibradas.                   */
+                      parser.getCodigo().emitirGoto(
+                          parser.getCodigo().desapilarEtiqueta());
+                      parser.getCodigo().desapilarContinuacion();
+                      parser.getCodigo().emitirEtiqueta(
+                          parser.getCodigo().cimaDeRupturas());
+                      parser.getCodigo().desapilarRuptura();
+                      if (h != null) {
+                          parser.ok("Ciclo mientras reconocido: " + h, nleft, nright);
+                      }
+                      if (h != null && n.intValue() > 0) {
+                          parser.ok("Estructura anidada reconocida dentro del 'mientras'",
+                                    nleft, nright);
+                      } :}
+;
+
+encabezado_mientras ::= inicio_mientras:m PAR_IZQ condicion:c PAR_DER
+                        {: RESULT = "mientras (" + c + ")";
+                           parser.getTipos().verificarCondicion("mientras", c,
+                                                                mleft, mright);
+                           parser.abrirSalidaDeCiclo(c, mleft); :}
+
+                      /* ERROR RECUPERABLE: falta el parentesis de cierre */
+                      | inicio_mientras:m PAR_IZQ condicion:c
+                        {: RESULT = null;   /* encabezado con error */
+                           parser.getTipos().verificarCondicion("mientras", c,
+                                                                mleft, mright);
+                           parser.abrirSalidaDeCiclo(c, mleft);
+                           parser.reportarError(
+                               "se esperaba ')' para cerrar la condicion del ciclo mientras",
+                               cleft, cright, sym.MIENTRAS, "mientras");
+                           parser.recuperado("el parentesis de cierre faltante"); :}
+;
+
+/* La etiqueta de reinicio va DELANTE de la condicion, y el codigo de la
+   condicion se emite antes de que el encabezado se reduzca. Por eso hace
+   falta una regla que se reduzca nada mas leer la palabra 'mientras'.
+
+        L1:                   <- inicio_mientras
+          ifFalse c goto L2   <- encabezado_mientras
+          ... cuerpo ...
+          goto L1             <- ciclo_mientras
+        L2:                                                              */
+inicio_mientras ::= MIENTRAS:m
+                    {: parser.getContexto().entrarCiclo();
+                       parser.getCodigo().setLineaActual(mleft);
+                       String reinicio = parser.getCodigo().nuevaEtiqueta();
+                       parser.getCodigo().emitirEtiqueta(reinicio);
+                       parser.getCodigo().apilarEtiqueta(reinicio);
+                       parser.getCodigo().apilarContinuacion(reinicio); :}
 ;
 
 /* ------------------------------------------------------------------
    ciclo_hacer_mientras -> 'hacer' bloque 'mientras' '(' condicion ')' ';'
+
+   Aqui el cuerpo va PRIMERO, de modo que el marcador no puede ser el
+   encabezado completo: basta una regla que se reduzca justo despues de
+   leer la palabra 'hacer'.
    ------------------------------------------------------------------ */
-ciclo_hacer_mientras ::= HACER:h bloque:n MIENTRAS PAR_IZQ condicion:c PAR_DER PUNTO_COMA
-                         {: parser.getTipos().verificarCondicion("mientras", c, hleft, hright);
+ciclo_hacer_mientras ::= inicio_hacer bloque:n marca_codigo:p MIENTRAS:w PAR_IZQ
+                         condicion:c PAR_DER PUNTO_COMA
+                         {: parser.getContexto().salirCiclo();
+                            parser.getTipos().verificarCondicion("mientras", c,
+                                                                 wleft, wright);
+                            parser.getCodigo().setLineaActual(wleft);
+                            /* 'continuar' salta a la condicion, que empieza
+                               en la posicion que anoto la marca.           */
+                            parser.getCodigo().insertarEtiqueta(p.intValue(),
+                                parser.getCodigo().cimaDeContinuaciones());
+                            parser.getCodigo().desapilarContinuacion();
+                            parser.getCodigo().emitirSaltoSiCierto(c.getLugar(),
+                                parser.getCodigo().desapilarEtiqueta());
+                            parser.getCodigo().emitirEtiqueta(
+                                parser.getCodigo().cimaDeRupturas());
+                            parser.getCodigo().desapilarRuptura();
                             parser.ok("Ciclo hacer-mientras reconocido: hacer ... mientras ("
-                                      + c + ")", hleft, hright);
+                                      + c + ")", wleft, wright);
                             if (n.intValue() > 0) {
                                 parser.ok("Estructura anidada reconocida dentro del 'hacer'",
-                                          hleft, hright);
+                                          wleft, wright);
                             } :}
+;
+
+inicio_hacer ::= HACER:h
+                 {: parser.getContexto().entrarCiclo();
+                    parser.getCodigo().setLineaActual(hleft);
+                    /* El cuerpo va primero, de modo que la etiqueta de
+                       reinicio se emite aqui mismo:
+
+                            L1:
+                              ... cuerpo ...
+                            L2:              <- destino de 'continuar'
+                              if c goto L1
+                            L3:              <- destino de 'romper'      */
+                    String reinicio = parser.getCodigo().nuevaEtiqueta();
+                    parser.getCodigo().emitirEtiqueta(reinicio);
+                    parser.getCodigo().apilarEtiqueta(reinicio);
+                    parser.getCodigo().apilarContinuacion(
+                        parser.getCodigo().nuevaEtiqueta());
+                    parser.getCodigo().apilarRuptura(
+                        parser.getCodigo().nuevaEtiqueta()); :}
 ;
 
 /* ------------------------------------------------------------------
    ciclo_para -> 'para' '(' inicializacion ';' condicion ';' actualizacion ')' bloque
    ------------------------------------------------------------------ */
-ciclo_para ::= PARA:p PAR_IZQ asignacion_simple:ini PUNTO_COMA condicion:c
-               PUNTO_COMA asignacion_simple:act PAR_DER bloque:n
-               {: parser.getTipos().verificarCondicion("para", c, pleft, pright);
-                  parser.ok("Ciclo para reconocido: para (" + ini + "; " + c
-                            + "; " + act + ")", pleft, pright);
-                  if (n.intValue() > 0) {
+ciclo_para ::= encabezado_para:h bloque:n
+               {: parser.getContexto().salirCiclo();
+                  /* Despues del cuerpo: la etiqueta de 'continuar', el
+                     tramo de actualizacion que se habia apartado, el
+                     salto a la condicion y la salida.                  */
+                  parser.getCodigo().emitirEtiqueta(
+                      parser.getCodigo().cimaDeContinuaciones());
+                  parser.getCodigo().desapilarContinuacion();
+                  parser.getCodigo().reinsertar(
+                      parser.getCodigo().desapilarTramo());
+                  parser.getCodigo().emitirGoto(
+                      parser.getCodigo().desapilarEtiqueta());
+                  parser.getCodigo().emitirEtiqueta(
+                      parser.getCodigo().cimaDeRupturas());
+                  parser.getCodigo().desapilarRuptura();
+                  if (h != null) {
+                      parser.ok("Ciclo para reconocido: " + h, nleft, nright);
+                  }
+                  if (h != null && n.intValue() > 0) {
                       parser.ok("Estructura anidada reconocida dentro del 'para'",
-                                pleft, pright);
+                                nleft, nright);
                   } :}
+;
 
-             /* ERROR RECUPERABLE: falta la seccion de actualizacion */
-             | PARA:p PAR_IZQ asignacion_simple:ini PUNTO_COMA condicion:c PAR_DER:pd bloque:n
-               {: parser.reportarError(
-                      "se esperaba la seccion de actualizacion del ciclo 'para'",
-                      pdleft, pdright, sym.PAR_DER, ")");
-                  parser.recuperado("el ciclo 'para' sin actualizacion"); :}
+encabezado_para ::= PARA:p PAR_IZQ asignacion_simple:ini PUNTO_COMA
+                    marca_codigo:pc condicion:c PUNTO_COMA
+                    marca_codigo:pa asignacion_simple:act PAR_DER
+                    {: RESULT = "para (" + ini + "; " + c + "; " + act + ")";
+                       parser.getTipos().verificarCondicion("para", c, pleft, pright);
+                       parser.getContexto().entrarCiclo();
+                       parser.armarEncabezadoPara(c, pc.intValue(), pa.intValue(),
+                                                  pleft); :}
+
+                  /* ERROR RECUPERABLE: falta la seccion de actualizacion */
+                  | PARA:p PAR_IZQ asignacion_simple:ini PUNTO_COMA
+                    marca_codigo:pc condicion:c PAR_DER:pd
+                    {: RESULT = null;   /* encabezado con error */
+                       parser.getTipos().verificarCondicion("para", c, pleft, pright);
+                       parser.getContexto().entrarCiclo();
+                       /* Sin actualizacion el tramo que se aparta esta vacio,
+                          pero las pilas se llenan igual para que el cierre
+                          del ciclo encuentre lo que espera.               */
+                       parser.armarEncabezadoPara(c, pc.intValue(),
+                                                  parser.getCodigo().posicion(),
+                                                  pleft);
+                       parser.reportarError(
+                           "se esperaba la seccion de actualizacion del ciclo 'para'",
+                           pdleft, pdright, sym.PAR_DER, ")");
+                       parser.recuperado("el ciclo 'para' sin actualizacion"); :}
 ;
 
 /* ==================================================================
@@ -1470,43 +1990,55 @@ ciclo_para ::= PARA:p PAR_IZQ asignacion_simple:ini PUNTO_COMA condicion:c
    ambos lados pertenezcan al mismo grupo.                               */
 expresion ::= expresion:a MENOR:o expresion:b
               {: String texto = a + " < " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().relacionalDeOrden("<", a, b, oleft, oright));
+                     parser.getTipos().relacionalDeOrden("<", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("<", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion relacional reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a MAYOR:o expresion:b
               {: String texto = a + " > " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().relacionalDeOrden(">", a, b, oleft, oright));
+                     parser.getTipos().relacionalDeOrden(">", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria(">", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion relacional reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a MENOR_IGUAL:o expresion:b
               {: String texto = a + " <= " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().relacionalDeOrden("<=", a, b, oleft, oright));
+                     parser.getTipos().relacionalDeOrden("<=", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("<=", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion relacional reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a MAYOR_IGUAL:o expresion:b
               {: String texto = a + " >= " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().relacionalDeOrden(">=", a, b, oleft, oright));
+                     parser.getTipos().relacionalDeOrden(">=", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria(">=", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion relacional reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a IGUAL:o expresion:b
               {: String texto = a + " == " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().igualdad("==", a, b, oleft, oright));
+                     parser.getTipos().igualdad("==", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("==", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion relacional reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 
             | expresion:a DIFERENTE:o expresion:b
               {: String texto = a + " != " + b;
+                 parser.getCodigo().setLineaActual(oleft);
                  RESULT = new Expresion(texto,
-                     parser.getTipos().igualdad("!=", a, b, oleft, oright));
+                     parser.getTipos().igualdad("!=", a, b, oleft, oright),
+                     parser.getCodigo().emitirBinaria("!=", a.getLugar(), b.getLugar()));
                  parser.ok("Expresion relacional reconocida: " + texto
                            + "   -> tipo " + RESULT.getTipo(), oleft, oright); :}
 ;
@@ -1528,11 +2060,15 @@ llamada_metodo ::= IDENTIFICADOR:id PAR_IZQ PAR_DER
                    {: String texto = id + "()";
                       parser.ok("Llamada a metodo sin argumentos: " + texto,
                                 idleft, idright);
+                      parser.getCodigo().setLineaActual(idleft);
                       /* El tipo de la llamada es el tipo de retorno del
                          metodo, consultado en la Tabla de Simbolos. Eso es
                          lo que permite usarla dentro de una expresion.   */
-                      RESULT = new Expresion(texto,
-                          parser.verificarLlamada(id, 0, idleft, idright)); :}
+                      String tipoRet = parser.verificarLlamada(
+                          id, new java.util.ArrayList(), idleft, idright);
+                      RESULT = new Expresion(texto, tipoRet,
+                          parser.getCodigo().emitirLlamada(id, 0,
+                              !ManejadorTipos.VACIO.equals(tipoRet))); :}
 
                  | IDENTIFICADOR:id PAR_IZQ lista_argumentos:as PAR_DER
                    {: String texto = id + "(" + parser.textos(as) + ")";
@@ -1540,8 +2076,12 @@ llamada_metodo ::= IDENTIFICADOR:id PAR_IZQ PAR_DER
                                 + parser.textos(as), idleft, idright);
                       parser.ok("Llamada a metodo con argumentos: " + texto,
                                 idleft, idright);
-                      RESULT = new Expresion(texto,
-                          parser.verificarLlamada(id, as.size(), idleft, idright)); :}
+                      parser.getCodigo().setLineaActual(idleft);
+                      parser.emitirParametros(as);
+                      String tipoRet = parser.verificarLlamada(id, as, idleft, idright);
+                      RESULT = new Expresion(texto, tipoRet,
+                          parser.getCodigo().emitirLlamada(id, as.size(),
+                              !ManejadorTipos.VACIO.equals(tipoRet))); :}
 
 /* El parentesis de cierre faltante NO se detecta aqui. La produccion
    IDENTIFICADOR PAR_IZQ lista_argumentos chocaria con la de la coma
@@ -1607,4 +2147,53 @@ lista_argumentos ::= expresion:e
    Permite  resultado = sumar(a, b);  y tambien  si (esMayor(a, b)) { }
    ------------------------------------------------------------------ */
 expresion ::= llamada_metodo:c {: RESULT = c; :}
+
+            /* ---- Acceso a un miembro de un objeto ---- */
+            | acceso_miembro:a   {: RESULT = a; :}
+            | llamada_miembro:l  {: RESULT = l; :}
+;
+
+
+/* ==================================================================
+   ACCESO A MIEMBROS DE UNA CLASE
+
+   Dos formas:  objeto.atributo  y  objeto.metodo(argumentos)
+
+   Comparten el prefijo  IDENTIFICADOR '.' IDENTIFICADOR , y la decision
+   entre reducir el acceso a atributo o seguir leyendo la llamada la
+   resuelve un solo token de anticipacion: si lo que sigue es '(', es una
+   llamada; cualquier otra cosa cierra el acceso al atributo. No hay
+   conflicto porque '(' no pertenece al conjunto SIGUIENTE de 'expresion'.
+
+   El manejador de clases comprueba cuatro cosas en cadena: que el objeto
+   este declarado, que su tipo sea una clase conocida, que el miembro
+   exista en esa clase y que su visibilidad permita el acceso.
+   ================================================================== */
+acceso_miembro ::= IDENTIFICADOR:obj PUNTO IDENTIFICADOR:miem
+                   {: String texto = obj + "." + miem;
+                      RESULT = new Expresion(texto,
+                          parser.getClases().validarAccesoAAtributo(
+                              obj, miem, objleft, objright));
+                      parser.ok("Acceso a miembro reconocido: " + texto,
+                                objleft, objright); :}
+;
+
+llamada_miembro ::= IDENTIFICADOR:obj PUNTO IDENTIFICADOR:miem PAR_IZQ PAR_DER
+                    {: String texto = obj + "." + miem + "()";
+                       RESULT = new Expresion(texto,
+                           parser.getClases().validarLlamadaAMiembro(
+                               obj, miem, new java.util.ArrayList(),
+                               parser.getMetodos(), objleft, objright));
+                       parser.ok("Llamada a metodo de objeto reconocida: " + texto,
+                                 objleft, objright); :}
+
+                  | IDENTIFICADOR:obj PUNTO IDENTIFICADOR:miem
+                    PAR_IZQ lista_argumentos:as PAR_DER
+                    {: String texto = obj + "." + miem + "(" + parser.textos(as) + ")";
+                       RESULT = new Expresion(texto,
+                           parser.getClases().validarLlamadaAMiembro(
+                               obj, miem, as, parser.getMetodos(),
+                               objleft, objright));
+                       parser.ok("Llamada a metodo de objeto reconocida: " + texto,
+                                 objleft, objright); :}
 ;

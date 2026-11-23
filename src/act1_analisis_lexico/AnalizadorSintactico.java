@@ -27,7 +27,7 @@ import java.nio.charset.StandardCharsets;
 public class AnalizadorSintactico {
 
     private static final String ARCHIVO_POR_OMISION =
-            "src/act1_analisis_lexico/sem_valido.txt";
+            "src/act1_analisis_lexico/opt_valido.txt";
 
     /* Poner en true para ver tambien la lista de tokens del analizador lexico */
     private static final boolean MOSTRAR_TOKENS = false;
@@ -38,7 +38,7 @@ public class AnalizadorSintactico {
 
         System.out.println("==================================================");
         System.out.println(" ANALIZADOR SINTACTICO Y SEMANTICO - LENGUAJE C++Es");
-        System.out.println(" Verificacion de tipos de datos en expresiones");
+        System.out.println(" Generacion y OPTIMIZACION de codigo intermedio");
         System.out.println(" Archivo analizado: " + ruta);
         System.out.println("==================================================");
         System.out.println();
@@ -65,9 +65,9 @@ public class AnalizadorSintactico {
             System.out.println(" Errores fatales      : " + parser.getErroresFatales());
             System.out.println(" Recuperaciones       : " + parser.getRecuperaciones());
             System.out.println(" Errores semanticos   : " + parser.getErroresSemanticos()
-                             + "   (tipos, ambito e inmutabilidad)");
+                             + "   (tipos, ambito, control, metodos y clases)");
             System.out.println(" Advertencias semant. : " + parser.getAdvertenciasSemanticas()
-                             + "   (cantidad de argumentos; no son errores sintacticos)");
+                             + "   (sin uso desde que la aridad se reporta como error)");
             System.out.println("==================================================");
 
             boolean sintaxisValida = !parser.huboErrores() && lexer.getTotalErrores() == 0;
@@ -90,7 +90,36 @@ public class AnalizadorSintactico {
 
             /* Reporte del analisis semantico y de la Tabla de Simbolos */
             parser.getTipos().imprimirResumen();
-            parser.getTabla().imprimirResumen();
+            parser.getTabla().imprimirTabla();
+
+            /* ==========================================================
+               CODIGO INTERMEDIO Y OPTIMIZACION
+
+               Solo tiene sentido optimizar codigo bien formado: si el
+               archivo trae errores, el codigo intermedio esta incompleto
+               y el reporte no significaria nada.
+               ========================================================== */
+            GeneradorCodigoIntermedio codigo = parser.getCodigo();
+
+            if (codigo.estaVacio()) {
+                System.out.println();
+                System.out.println("No se genero codigo intermedio: el archivo no"
+                                 + " contiene instrucciones ejecutables.");
+
+            } else if (!sintaxisValida) {
+                System.out.println();
+                System.out.println("Se omite la optimizacion: el codigo intermedio"
+                                 + " esta incompleto por los errores sintacticos.");
+
+            } else {
+                codigo.imprimir("CODIGO INTERMEDIO DE TRES DIRECCIONES  (sin optimizar)");
+
+                OptimizadorCodigo optimizador = new OptimizadorCodigo(codigo);
+                optimizador.optimizar();
+                optimizador.imprimirReporte();
+
+                codigo.imprimir("CODIGO INTERMEDIO OPTIMIZADO");
+            }
 
         } catch (IOException ex) {
             System.err.println("No se pudo leer el archivo: " + ruta);

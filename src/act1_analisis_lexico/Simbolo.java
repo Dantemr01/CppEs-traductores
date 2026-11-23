@@ -159,7 +159,7 @@ public class Simbolo {
 
     /** Fila de la tabla, con las columnas alineadas. */
     public String comoFila() {
-        return String.format("%-18s %-13s %-11s %-16s %-17s %-10s %-7d %-9d %s",
+        return String.format("%-18s %-13s %-11s %-16s %-17s %-11s %-7d %-9d %s",
                              recortar(id, 18),
                              categoriaParaLaTabla(),
                              recortar(tipodato, 11),

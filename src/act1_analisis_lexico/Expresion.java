@@ -20,13 +20,31 @@ public class Expresion {
     private final String texto;
     private final String tipo;
 
+    /**
+     * Donde vive el valor en el codigo intermedio: el nombre de la
+     * variable, el literal, o el temporal donde quedo el resultado.
+     *
+     * Es el tercer dato que necesita la generacion de codigo. El TEXTO
+     * sirve para los mensajes, el TIPO para la verificacion semantica, y
+     * el LUGAR para componer la instruccion de tres direcciones. Para una
+     * hoja los tres coinciden; para  a + b  el texto es "a + b" y el
+     * lugar es "t1".
+     */
+    private final String lugar;
+
     public Expresion(String texto, String tipo) {
+        this(texto, tipo, texto);
+    }
+
+    public Expresion(String texto, String tipo, String lugar) {
         this.texto = texto;
         this.tipo  = tipo;
+        this.lugar = lugar;
     }
 
     public String getTexto() { return texto; }
     public String getTipo()  { return tipo;  }
+    public String getLugar() { return lugar; }
 
     /** true si el tipo ya quedo invalidado por un error previo. */
     public boolean esError() {

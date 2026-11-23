@@ -1,0 +1,99 @@
+/*
+   PRUEBA 2 DE LA PRACTICA 14: CODIGO MUERTO
+
+   Programa CORRECTO: no tiene ni un error lexico, sintactico o
+   semantico. Lo que tiene es codigo que no influye en el resultado
+   final, que es justo lo que la practica pide detectar.
+
+   Los cuatro casos del enunciado, uno por metodo:
+
+     1. INSTRUCCIONES INALCANZABLES
+        las que van despues de un 'retornar' o de un 'romper', hasta la
+        siguiente etiqueta: ningun camino de ejecucion llega a ellas.
+
+     2. VARIABLES NO UTILIZADAS
+        se les asigna un valor que nadie vuelve a leer.
+
+     3. CALCULOS REPETIDOS
+        la misma expresion se evalua dos veces sin que sus operandos
+        cambien en medio.
+
+     4. ASIGNACIONES SOBRESCRITAS
+        se asigna un valor y se vuelve a asignar otro antes de leerlo.
+*/
+
+#incluir <flujo_es>
+
+clase CodigoMuerto {
+
+    publico entero tope = 100;
+
+    /* ---------------- 1. INSTRUCCIONES INALCANZABLES ---------------- */
+    publico entero inalcanzable(entero a) {
+        entero x = 0;
+
+        x = a + 1;
+        retornar x;
+
+        /* Nada de aqui abajo se ejecuta nunca */
+        x = 20;
+        imprimir("esto no se imprime");
+    }
+
+    /* ---------------- 2. VARIABLES NO UTILIZADAS ------------------- */
+    publico entero noUtilizadas(entero a, entero b) {
+        entero usada    = 0;
+        entero perdida  = 0;
+        entero tambien  = 0;
+
+        usada   = a + b;
+        perdida = a * b;      /* nadie lee 'perdida' */
+        tambien = a - b;      /* nadie lee 'tambien' */
+
+        retornar usada;
+    }
+
+    /* ---------------- 3. CALCULOS REPETIDOS ------------------------ */
+    publico entero repetidos(entero a, entero b) {
+        entero x = 0;
+        entero y = 0;
+
+        x = a + b;
+        y = a + b;            /* el mismo calculo, operandos sin cambiar */
+
+        retornar x + y;
+    }
+
+    /* ---------------- 4. ASIGNACIONES SOBRESCRITAS ----------------- */
+    publico entero sobrescritas(entero a, entero b) {
+        entero temp = 0;      /* el 0 se pierde en la linea siguiente */
+
+        temp = a;             /* y 'a' se pierde en la siguiente */
+        temp = b;
+
+        retornar temp;
+    }
+
+    /* ---------------- LOS CUATRO JUNTOS --------------------------- */
+    publico vacio todoJunto(entero n) {
+        entero area      = 0;
+        entero perimetro = 0;
+        entero descarte  = 0;
+        entero ancho     = 0;
+
+        ancho = 0;
+        ancho = n + 1;
+
+        area      = ancho * ancho;
+        perimetro = ancho * ancho;
+
+        descarte = n - 1;
+
+        tope = area + perimetro;
+
+        imprimir("Area: ", area);
+        retornar;
+        imprimir("inalcanzable");
+    }
+
+};

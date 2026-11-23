@@ -1,0 +1,84 @@
+/*
+   PRUEBA 1 DE LA PRACTICA 14: GENERACION DE CODIGO INTERMEDIO
+
+   Programa correcto y sin codigo muerto. Sirve para ver que el
+   generador traduce cada construccion del lenguaje a instrucciones de
+   tres direcciones:
+
+     - expresiones aritmeticas y relacionales  -> temporales t1, t2...
+     - si / si-sino                            -> ifFalse y etiquetas
+     - mientras, para, hacer-mientras          -> etiquetas y goto
+     - segun                                   -> una comparacion por caso
+     - llamadas a metodos                      -> param y call
+     - leer / imprimir / retornar              -> read, print, return
+
+   Al optimizar casi no deberia eliminarse nada: es la linea base contra
+   la que se compara la segunda prueba.
+*/
+
+#incluir <flujo_es>
+
+clase Promedio {
+
+    publico constante entero TOPE = 5;
+
+    publico entero sumar(entero a, entero b) {
+        retornar a + b;
+    }
+
+    publico vacio ejecutar() {
+        entero total   = 0;
+        entero i       = 0;
+        entero dato    = 0;
+        entero mayor   = 0;
+
+        /* Llamada con argumentos: param, param, call */
+        total = sumar(3, 4);
+
+        /* Lectura desde el teclado */
+        leer(dato);
+
+        /* Seleccion doble: ifFalse, goto y dos etiquetas */
+        si (dato > total) {
+            mayor = dato;
+        } sino {
+            mayor = total;
+        }
+
+        /* Ciclo con condicion al principio */
+        mientras (i < TOPE) {
+            total = total + i;
+            i = i + 1;
+        }
+
+        /* Ciclo 'para': la actualizacion se escribe en el encabezado
+           pero se ejecuta al final de cada vuelta */
+        para (i = 0; i < TOPE; i = i + 1) {
+            si (i == 2) {
+                continuar;
+            }
+            total = total + 1;
+        }
+
+        /* Ciclo con condicion al final */
+        hacer {
+            total = total - 1;
+        } mientras (total > 0);
+
+        /* Seleccion multiple: una comparacion por caso */
+        segun (mayor) {
+            caso 1:
+                imprimir("uno");
+                romper;
+            caso 2:
+                imprimir("dos");
+                romper;
+            defecto:
+                imprimir("otro");
+        }
+
+        imprimir("Total: ", total);
+        retornar;
+    }
+
+};
