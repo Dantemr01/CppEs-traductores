@@ -1,0 +1,586 @@
+======================================================================
+ ETAPA DE SINTESIS 5: GENERACION DE BYTECODE DE LA JVM
+ Compilador del lenguaje C++Es
+======================================================================
+
+
+======================================================================
+ BYTECODE DE LA MAQUINA VIRTUAL DE JAVA
+======================================================================
+ Clase            : PresupuestoPiscina
+ Version del .class: 49.0   (Java 5; usa el verificador antiguo)
+ Entrada          : ejecutar
+ Campos estaticos : 23
+ Metodos          : 9
+ Constantes       : 188
+
+ CAMPOS ESTATICOS
+   public static int RENDIMIENTO;
+   public static int LITROS_CUBETA;
+   public static int PRECIO_CUBETA;
+   public static int PROMO_LLEVA;
+   public static int PROMO_PAGA;
+   public static int PRECIO_MANO_OBRA;
+   public static int frente;
+   public static int longitud;
+   public static int profundidad;
+   public static int areaFondo;
+   public static int areaMuros;
+   public static int areaTotal;
+   public static int litros;
+   public static int cubetas;
+   public static int cubetasPagadas;
+   public static int cubetasGratis;
+   public static int litrosComprados;
+   public static int litrosSobrantes;
+   public static int costoMaterial;
+   public static int costoSinPromo;
+   public static int ahorro;
+   public static int costoManoObra;
+   public static int total;
+
+----------------------------------------------------------------------
+ public static entrada()V
+   max_stack = 3   max_locals = 1   bytes = 16
+----------------------------------------------------------------------
+       0: bipush         10
+       2: putstatic      #6         // frente
+       5: bipush         30
+       7: putstatic      #9         // longitud
+      10: iconst_2                  // 2
+      11: putstatic      #12        // profundidad
+      14: return                    // retorno sin valor
+      15: return                    // fin del metodo
+
+----------------------------------------------------------------------
+ public static areaDelFondo(II)I
+   max_stack = 4   max_locals = 4   bytes = 8
+----------------------------------------------------------------------
+       0: iload_0                   // areaDelFondo_f
+       1: iload_1                   // areaDelFondo_l
+       2: imul                      // producto
+       3: istore_2                  // t1
+       4: iload_2                   // t1
+       5: ireturn                   // devuelve t1
+       6: iconst_0                  // 0
+       7: ireturn                   // retorno por omision
+
+----------------------------------------------------------------------
+ public static areaDeLosMuros(III)I
+   max_stack = 4   max_locals = 11   bytes = 40
+----------------------------------------------------------------------
+       0: iload_1                   // areaDeLosMuros_l
+       1: iload_2                   // areaDeLosMuros_p
+       2: imul                      // producto
+       3: istore_3                  // t2
+       4: iload_3                   // t2
+       5: istore         4          // areaDeLosMuros_muroLargo
+       7: iload_0                   // areaDeLosMuros_f
+       8: iload_2                   // areaDeLosMuros_p
+       9: imul                      // producto
+      10: istore         5          // t3
+      12: iload          5          // t3
+      14: istore         6          // areaDeLosMuros_muroFrente
+      16: iconst_2                  // 2
+      17: iload          4          // areaDeLosMuros_muroLargo
+      19: imul                      // producto
+      20: istore         7          // t4
+      22: iconst_2                  // 2
+      23: iload          6          // areaDeLosMuros_muroFrente
+      25: imul                      // producto
+      26: istore         8          // t5
+      28: iload          7          // t4
+      30: iload          8          // t5
+      32: iadd                      // suma
+      33: istore         9          // t6
+      35: iload          9          // t6
+      37: ireturn                   // devuelve t6
+      38: iconst_0                  // 0
+      39: ireturn                   // retorno por omision
+
+----------------------------------------------------------------------
+ public static cubetasNecesarias(I)I
+   max_stack = 4   max_locals = 8   bytes = 47
+----------------------------------------------------------------------
+       0: iload_0                   // cubetasNecesarias_lts
+       1: getstatic      #15        // LITROS_CUBETA
+       4: idiv                      // division
+       5: istore_1                  // t7
+       6: iload_1                   // t7
+       7: istore_2                  // cubetasNecesarias_exactas
+       8: iload_0                   // cubetasNecesarias_lts
+       9: getstatic      #15        // LITROS_CUBETA
+      12: irem                      // modulo
+      13: istore_3                  // t8
+      14: iload_3                   // t8
+      15: istore         4          // cubetasNecesarias_faltante
+      17: iload          4          // cubetasNecesarias_faltante
+      19: iconst_0                  // 0
+      20: if_icmpgt      @1         // si faltante > 0
+      23: iconst_0                  // falso
+      24: goto           @2
+      27: iconst_1                  // verdadero
+      28: istore         5          // t9
+      30: iload          5          // t9
+      32: ifeq           L1         // ifFalse t9 goto L1
+      35: iload_2                   // cubetasNecesarias_exactas
+      36: iconst_1                  // 1
+      37: iadd                      // suma
+      38: istore         6          // t10
+      40: iload          6          // t10
+      42: ireturn                   // devuelve t10
+   L1:
+      43: iload_2                   // cubetasNecesarias_exactas
+      44: ireturn                   // devuelve exactas
+      45: iconst_0                  // 0
+      46: ireturn                   // retorno por omision
+
+----------------------------------------------------------------------
+ public static cubetasPorPagar(I)I
+   max_stack = 4   max_locals = 8   bytes = 36
+----------------------------------------------------------------------
+       0: iload_0                   // cubetasPorPagar_cbs
+       1: getstatic      #18        // PROMO_LLEVA
+       4: idiv                      // division
+       5: istore_1                  // t11
+       6: iload_1                   // t11
+       7: istore_2                  // cubetasPorPagar_paquetes
+       8: iload_0                   // cubetasPorPagar_cbs
+       9: getstatic      #18        // PROMO_LLEVA
+      12: irem                      // modulo
+      13: istore_3                  // t12
+      14: iload_3                   // t12
+      15: istore         4          // cubetasPorPagar_sueltas
+      17: iload_2                   // cubetasPorPagar_paquetes
+      18: getstatic      #21        // PROMO_PAGA
+      21: imul                      // producto
+      22: istore         5          // t13
+      24: iload          5          // t13
+      26: iload          4          // cubetasPorPagar_sueltas
+      28: iadd                      // suma
+      29: istore         6          // t14
+      31: iload          6          // t14
+      33: ireturn                   // devuelve t14
+      34: iconst_0                  // 0
+      35: ireturn                   // retorno por omision
+
+----------------------------------------------------------------------
+ public static calcular(III)V
+   max_stack = 5   max_locals = 18   bytes = 191
+----------------------------------------------------------------------
+       0: iload_0                   // calcular_f
+       1: iload_1                   // calcular_l
+       2: invokestatic   #25        // PresupuestoPiscina.areaDelFondo, 2 arg(s)
+       5: istore_3                  // t15
+       6: iload_3                   // t15
+       7: putstatic      #28        // areaFondo
+      10: iload_0                   // calcular_f
+      11: iload_1                   // calcular_l
+      12: iload_2                   // calcular_p
+      13: invokestatic   #32        // PresupuestoPiscina.areaDeLosMuros, 3 arg(s)
+      16: istore         4          // t16
+      18: iload          4          // t16
+      20: putstatic      #35        // areaMuros
+      23: getstatic      #28        // areaFondo
+      26: getstatic      #35        // areaMuros
+      29: iadd                      // suma
+      30: istore         5          // t17
+      32: iload          5          // t17
+      34: putstatic      #38        // areaTotal
+      37: getstatic      #38        // areaTotal
+      40: getstatic      #41        // RENDIMIENTO
+      43: idiv                      // division
+      44: istore         6          // t18
+      46: iload          6          // t18
+      48: putstatic      #44        // litros
+      51: getstatic      #44        // litros
+      54: invokestatic   #48        // PresupuestoPiscina.cubetasNecesarias, 1 arg(s)
+      57: istore         7          // t19
+      59: iload          7          // t19
+      61: putstatic      #51        // cubetas
+      64: getstatic      #51        // cubetas
+      67: invokestatic   #54        // PresupuestoPiscina.cubetasPorPagar, 1 arg(s)
+      70: istore         8          // t20
+      72: iload          8          // t20
+      74: putstatic      #57        // cubetasPagadas
+      77: getstatic      #51        // cubetas
+      80: getstatic      #57        // cubetasPagadas
+      83: isub                      // resta
+      84: istore         9          // t21
+      86: iload          9          // t21
+      88: putstatic      #60        // cubetasGratis
+      91: getstatic      #51        // cubetas
+      94: getstatic      #15        // LITROS_CUBETA
+      97: imul                      // producto
+      98: istore         10         // t22
+     100: iload          10         // t22
+     102: putstatic      #63        // litrosComprados
+     105: getstatic      #63        // litrosComprados
+     108: getstatic      #44        // litros
+     111: isub                      // resta
+     112: istore         11         // t23
+     114: iload          11         // t23
+     116: putstatic      #66        // litrosSobrantes
+     119: getstatic      #57        // cubetasPagadas
+     122: getstatic      #69        // PRECIO_CUBETA
+     125: imul                      // producto
+     126: istore         12         // t24
+     128: iload          12         // t24
+     130: putstatic      #72        // costoMaterial
+     133: getstatic      #51        // cubetas
+     136: getstatic      #69        // PRECIO_CUBETA
+     139: imul                      // producto
+     140: istore         13         // t25
+     142: iload          13         // t25
+     144: putstatic      #75        // costoSinPromo
+     147: getstatic      #75        // costoSinPromo
+     150: getstatic      #72        // costoMaterial
+     153: isub                      // resta
+     154: istore         14         // t26
+     156: iload          14         // t26
+     158: putstatic      #78        // ahorro
+     161: getstatic      #38        // areaTotal
+     164: getstatic      #81        // PRECIO_MANO_OBRA
+     167: imul                      // producto
+     168: istore         15         // t27
+     170: iload          15         // t27
+     172: putstatic      #84        // costoManoObra
+     175: getstatic      #72        // costoMaterial
+     178: getstatic      #84        // costoManoObra
+     181: iadd                      // suma
+     182: istore         16         // t28
+     184: iload          16         // t28
+     186: putstatic      #87        // total
+     189: return                    // retorno sin valor
+     190: return                    // fin del metodo
+
+----------------------------------------------------------------------
+ public static salida()V
+   max_stack = 4   max_locals = 1   bytes = 710
+----------------------------------------------------------------------
+       0: getstatic      #93        // System.out
+       3: ldc            #95        // "========================================="
+       5: invokevirtual  #101       // print(String)
+       8: getstatic      #93        // System.out
+      11: invokevirtual  #105       // println()
+      14: getstatic      #93        // System.out
+      17: ldc            #107       // " PRESUPUESTO DE IMPERMEABILIZACION"
+      19: invokevirtual  #101       // print(String)
+      22: getstatic      #93        // System.out
+      25: invokevirtual  #105       // println()
+      28: getstatic      #93        // System.out
+      31: ldc            #95        // "========================================="
+      33: invokevirtual  #101       // print(String)
+      36: getstatic      #93        // System.out
+      39: invokevirtual  #105       // println()
+      42: getstatic      #93        // System.out
+      45: ldc            #109       // "1. DIMENSIONES DE LA PISCINA"
+      47: invokevirtual  #101       // print(String)
+      50: getstatic      #93        // System.out
+      53: invokevirtual  #105       // println()
+      56: getstatic      #93        // System.out
+      59: ldc            #111       // "   frente          = "
+      61: invokevirtual  #101       // print(String)
+      64: getstatic      #93        // System.out
+      67: getstatic      #6         // frente
+      70: invokevirtual  #114       // print(int)
+      73: getstatic      #93        // System.out
+      76: ldc            #116       // " m"
+      78: invokevirtual  #101       // print(String)
+      81: getstatic      #93        // System.out
+      84: invokevirtual  #105       // println()
+      87: getstatic      #93        // System.out
+      90: ldc            #118       // "   largo           = "
+      92: invokevirtual  #101       // print(String)
+      95: getstatic      #93        // System.out
+      98: getstatic      #9         // longitud
+     101: invokevirtual  #114       // print(int)
+     104: getstatic      #93        // System.out
+     107: ldc            #116       // " m"
+     109: invokevirtual  #101       // print(String)
+     112: getstatic      #93        // System.out
+     115: invokevirtual  #105       // println()
+     118: getstatic      #93        // System.out
+     121: ldc            #120       // "   profundidad     = "
+     123: invokevirtual  #101       // print(String)
+     126: getstatic      #93        // System.out
+     129: getstatic      #12        // profundidad
+     132: invokevirtual  #114       // print(int)
+     135: getstatic      #93        // System.out
+     138: ldc            #116       // " m"
+     140: invokevirtual  #101       // print(String)
+     143: getstatic      #93        // System.out
+     146: invokevirtual  #105       // println()
+     149: getstatic      #93        // System.out
+     152: ldc            #122       // "2. SUPERFICIE A CUBRIR"
+     154: invokevirtual  #101       // print(String)
+     157: getstatic      #93        // System.out
+     160: invokevirtual  #105       // println()
+     163: getstatic      #93        // System.out
+     166: ldc            #124       // "   fondo           = "
+     168: invokevirtual  #101       // print(String)
+     171: getstatic      #93        // System.out
+     174: getstatic      #28        // areaFondo
+     177: invokevirtual  #114       // print(int)
+     180: getstatic      #93        // System.out
+     183: ldc            #126       // " m2"
+     185: invokevirtual  #101       // print(String)
+     188: getstatic      #93        // System.out
+     191: invokevirtual  #105       // println()
+     194: getstatic      #93        // System.out
+     197: ldc            #128       // "   cuatro muros    = "
+     199: invokevirtual  #101       // print(String)
+     202: getstatic      #93        // System.out
+     205: getstatic      #35        // areaMuros
+     208: invokevirtual  #114       // print(int)
+     211: getstatic      #93        // System.out
+     214: ldc            #126       // " m2"
+     216: invokevirtual  #101       // print(String)
+     219: getstatic      #93        // System.out
+     222: invokevirtual  #105       // println()
+     225: getstatic      #93        // System.out
+     228: ldc            #130       // "   area total      = "
+     230: invokevirtual  #101       // print(String)
+     233: getstatic      #93        // System.out
+     236: getstatic      #38        // areaTotal
+     239: invokevirtual  #114       // print(int)
+     242: getstatic      #93        // System.out
+     245: ldc            #126       // " m2"
+     247: invokevirtual  #101       // print(String)
+     250: getstatic      #93        // System.out
+     253: invokevirtual  #105       // println()
+     256: getstatic      #93        // System.out
+     259: ldc            #132       // "3. MATERIAL"
+     261: invokevirtual  #101       // print(String)
+     264: getstatic      #93        // System.out
+     267: invokevirtual  #105       // println()
+     270: getstatic      #93        // System.out
+     273: ldc            #134       // "   rendimiento     = "
+     275: invokevirtual  #101       // print(String)
+     278: getstatic      #93        // System.out
+     281: getstatic      #41        // RENDIMIENTO
+     284: invokevirtual  #114       // print(int)
+     287: getstatic      #93        // System.out
+     290: ldc            #136       // " m2 por litro a dos manos"
+     292: invokevirtual  #101       // print(String)
+     295: getstatic      #93        // System.out
+     298: invokevirtual  #105       // println()
+     301: getstatic      #93        // System.out
+     304: ldc            #138       // "   litros          = "
+     306: invokevirtual  #101       // print(String)
+     309: getstatic      #93        // System.out
+     312: getstatic      #44        // litros
+     315: invokevirtual  #114       // print(int)
+     318: getstatic      #93        // System.out
+     321: ldc            #140       // " L"
+     323: invokevirtual  #101       // print(String)
+     326: getstatic      #93        // System.out
+     329: invokevirtual  #105       // println()
+     332: getstatic      #93        // System.out
+     335: ldc            #142       // "   cubetas de "
+     337: invokevirtual  #101       // print(String)
+     340: getstatic      #93        // System.out
+     343: getstatic      #15        // LITROS_CUBETA
+     346: invokevirtual  #114       // print(int)
+     349: getstatic      #93        // System.out
+     352: ldc            #144       // " L = "
+     354: invokevirtual  #101       // print(String)
+     357: getstatic      #93        // System.out
+     360: getstatic      #51        // cubetas
+     363: invokevirtual  #114       // print(int)
+     366: getstatic      #93        // System.out
+     369: invokevirtual  #105       // println()
+     372: getstatic      #93        // System.out
+     375: ldc            #146       // "   litros comprados= "
+     377: invokevirtual  #101       // print(String)
+     380: getstatic      #93        // System.out
+     383: getstatic      #63        // litrosComprados
+     386: invokevirtual  #114       // print(int)
+     389: getstatic      #93        // System.out
+     392: ldc            #140       // " L"
+     394: invokevirtual  #101       // print(String)
+     397: getstatic      #93        // System.out
+     400: invokevirtual  #105       // println()
+     403: getstatic      #93        // System.out
+     406: ldc            #148       // "   sobrante        = "
+     408: invokevirtual  #101       // print(String)
+     411: getstatic      #93        // System.out
+     414: getstatic      #66        // litrosSobrantes
+     417: invokevirtual  #114       // print(int)
+     420: getstatic      #93        // System.out
+     423: ldc            #140       // " L"
+     425: invokevirtual  #101       // print(String)
+     428: getstatic      #93        // System.out
+     431: invokevirtual  #105       // println()
+     434: getstatic      #93        // System.out
+     437: ldc            #150       // "4. PROMOCION 5 POR 4"
+     439: invokevirtual  #101       // print(String)
+     442: getstatic      #93        // System.out
+     445: invokevirtual  #105       // println()
+     448: getstatic      #93        // System.out
+     451: ldc            #152       // "   cubetas pagadas = "
+     453: invokevirtual  #101       // print(String)
+     456: getstatic      #93        // System.out
+     459: getstatic      #57        // cubetasPagadas
+     462: invokevirtual  #114       // print(int)
+     465: getstatic      #93        // System.out
+     468: invokevirtual  #105       // println()
+     471: getstatic      #93        // System.out
+     474: ldc            #154       // "   cubetas gratis  = "
+     476: invokevirtual  #101       // print(String)
+     479: getstatic      #93        // System.out
+     482: getstatic      #60        // cubetasGratis
+     485: invokevirtual  #114       // print(int)
+     488: getstatic      #93        // System.out
+     491: invokevirtual  #105       // println()
+     494: getstatic      #93        // System.out
+     497: ldc            #156       // "5. MONTOS"
+     499: invokevirtual  #101       // print(String)
+     502: getstatic      #93        // System.out
+     505: invokevirtual  #105       // println()
+     508: getstatic      #93        // System.out
+     511: ldc            #158       // "   material sin promocion = "
+     513: invokevirtual  #101       // print(String)
+     516: getstatic      #93        // System.out
+     519: getstatic      #75        // costoSinPromo
+     522: invokevirtual  #114       // print(int)
+     525: getstatic      #93        // System.out
+     528: ldc            #160       // " pesos"
+     530: invokevirtual  #101       // print(String)
+     533: getstatic      #93        // System.out
+     536: invokevirtual  #105       // println()
+     539: getstatic      #93        // System.out
+     542: ldc            #162       // "   material con promocion = "
+     544: invokevirtual  #101       // print(String)
+     547: getstatic      #93        // System.out
+     550: getstatic      #72        // costoMaterial
+     553: invokevirtual  #114       // print(int)
+     556: getstatic      #93        // System.out
+     559: ldc            #160       // " pesos"
+     561: invokevirtual  #101       // print(String)
+     564: getstatic      #93        // System.out
+     567: invokevirtual  #105       // println()
+     570: getstatic      #93        // System.out
+     573: ldc            #164       // "   ahorro por promocion   = "
+     575: invokevirtual  #101       // print(String)
+     578: getstatic      #93        // System.out
+     581: getstatic      #78        // ahorro
+     584: invokevirtual  #114       // print(int)
+     587: getstatic      #93        // System.out
+     590: ldc            #160       // " pesos"
+     592: invokevirtual  #101       // print(String)
+     595: getstatic      #93        // System.out
+     598: invokevirtual  #105       // println()
+     601: getstatic      #93        // System.out
+     604: ldc            #166       // "   mano de obra a "
+     606: invokevirtual  #101       // print(String)
+     609: getstatic      #93        // System.out
+     612: getstatic      #81        // PRECIO_MANO_OBRA
+     615: invokevirtual  #114       // print(int)
+     618: getstatic      #93        // System.out
+     621: ldc            #168       // " por m2 = "
+     623: invokevirtual  #101       // print(String)
+     626: getstatic      #93        // System.out
+     629: getstatic      #84        // costoManoObra
+     632: invokevirtual  #114       // print(int)
+     635: getstatic      #93        // System.out
+     638: ldc            #160       // " pesos"
+     640: invokevirtual  #101       // print(String)
+     643: getstatic      #93        // System.out
+     646: invokevirtual  #105       // println()
+     649: getstatic      #93        // System.out
+     652: ldc            #95        // "========================================="
+     654: invokevirtual  #101       // print(String)
+     657: getstatic      #93        // System.out
+     660: invokevirtual  #105       // println()
+     663: getstatic      #93        // System.out
+     666: ldc            #170       // " TOTAL DEL PRESUPUESTO = "
+     668: invokevirtual  #101       // print(String)
+     671: getstatic      #93        // System.out
+     674: getstatic      #87        // total
+     677: invokevirtual  #114       // print(int)
+     680: getstatic      #93        // System.out
+     683: ldc            #160       // " pesos"
+     685: invokevirtual  #101       // print(String)
+     688: getstatic      #93        // System.out
+     691: invokevirtual  #105       // println()
+     694: getstatic      #93        // System.out
+     697: ldc            #95        // "========================================="
+     699: invokevirtual  #101       // print(String)
+     702: getstatic      #93        // System.out
+     705: invokevirtual  #105       // println()
+     708: return                    // retorno sin valor
+     709: return                    // fin del metodo
+
+----------------------------------------------------------------------
+ public static ejecutar()V
+   max_stack = 5   max_locals = 1   bytes = 20
+----------------------------------------------------------------------
+       0: invokestatic   #173       // PresupuestoPiscina.entrada, 0 arg(s)
+       3: getstatic      #6         // frente
+       6: getstatic      #9         // longitud
+       9: getstatic      #12        // profundidad
+      12: invokestatic   #177       // PresupuestoPiscina.calcular, 3 arg(s)
+      15: invokestatic   #180       // PresupuestoPiscina.salida, 0 arg(s)
+      18: return                    // retorno sin valor
+      19: return                    // fin del metodo
+
+----------------------------------------------------------------------
+ public static main([Ljava/lang/String;)V
+   max_stack = 3   max_locals = 2   bytes = 100
+----------------------------------------------------------------------
+       0: iconst_2                  // 2
+       1: putstatic      #41        // RENDIMIENTO
+       4: bipush         20
+       6: putstatic      #15        // LITROS_CUBETA
+       9: sipush         4500
+      12: putstatic      #69        // PRECIO_CUBETA
+      15: iconst_5                  // 5
+      16: putstatic      #18        // PROMO_LLEVA
+      19: iconst_4                  // 4
+      20: putstatic      #21        // PROMO_PAGA
+      23: bipush         100
+      25: putstatic      #81        // PRECIO_MANO_OBRA
+      28: iconst_0                  // 0
+      29: putstatic      #6         // frente
+      32: iconst_0                  // 0
+      33: putstatic      #9         // longitud
+      36: iconst_0                  // 0
+      37: putstatic      #12        // profundidad
+      40: iconst_0                  // 0
+      41: putstatic      #28        // areaFondo
+      44: iconst_0                  // 0
+      45: putstatic      #35        // areaMuros
+      48: iconst_0                  // 0
+      49: putstatic      #38        // areaTotal
+      52: iconst_0                  // 0
+      53: putstatic      #44        // litros
+      56: iconst_0                  // 0
+      57: putstatic      #51        // cubetas
+      60: iconst_0                  // 0
+      61: putstatic      #57        // cubetasPagadas
+      64: iconst_0                  // 0
+      65: putstatic      #60        // cubetasGratis
+      68: iconst_0                  // 0
+      69: putstatic      #63        // litrosComprados
+      72: iconst_0                  // 0
+      73: putstatic      #66        // litrosSobrantes
+      76: iconst_0                  // 0
+      77: putstatic      #72        // costoMaterial
+      80: iconst_0                  // 0
+      81: putstatic      #75        // costoSinPromo
+      84: iconst_0                  // 0
+      85: putstatic      #78        // ahorro
+      88: iconst_0                  // 0
+      89: putstatic      #84        // costoManoObra
+      92: iconst_0                  // 0
+      93: putstatic      #87        // total
+      96: invokestatic   #183       // PresupuestoPiscina.ejecutar()
+      99: return                    // fin del programa
+======================================================================
+ Instrucciones de bytecode: 493
+ Archivo generado: bytecode\PresupuestoPiscina.class   (3443 bytes)
+======================================================================
+ Para comprobarlo:   java PresupuestoPiscina
+ Para desensamblar:  javap -c -p PresupuestoPiscina
+======================================================================

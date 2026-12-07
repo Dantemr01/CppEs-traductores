@@ -1,0 +1,43 @@
+======================================================================
+ ETAPA DE SINTESIS 7: EJECUCION EN LA MV-Es
+ Compilador del lenguaje C++Es
+======================================================================
+
+
+======================================================================
+ EJECUCION DEL PROGRAMA
+======================================================================
+ Cargando: 326 instrucciones, 67 palabras de datos, 32 cadenas
+ Entrada en 0x1000
+----------------------------------------------------------------------
+=========================================
+ PRESUPUESTO DE IMPERMEABILIZACION
+=========================================
+1. DIMENSIONES DE LA PISCINA
+   frente          = 10 m
+   largo           = 30 m
+   profundidad     = 2 m
+2. SUPERFICIE A CUBRIR
+   fondo           = 300 m2
+   cuatro muros    = 160 m2
+   area total      = 460 m2
+3. MATERIAL
+   rendimiento     = 2 m2 por litro a dos manos
+   litros          = 230 L
+   cubetas de 20 L = 12
+   litros comprados= 240 L
+   sobrante        = 10 L
+4. PROMOCION 5 POR 4
+   cubetas pagadas = 10
+   cubetas gratis  = 2
+5. MONTOS
+   material sin promocion = 54000 pesos
+   material con promocion = 45000 pesos
+   ahorro por promocion   = 9000 pesos
+   mano de obra a 100 por m2 = 46000 pesos
+=========================================
+ TOTAL DEL PRESUPUESTO = 91000 pesos
+=========================================
+----------------------------------------------------------------------
+ Instrucciones ejecutadas: 315
+======================================================================

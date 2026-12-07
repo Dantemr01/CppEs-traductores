@@ -1,0 +1,216 @@
+======================================================================
+ ETAPA DE SINTESIS 2: OPTIMIZACION DEL CODIGO INTERMEDIO
+ Compilador del lenguaje C++Es
+======================================================================
+
+
+======================================================================
+ OPTIMIZACION: ELIMINACION DE CODIGO MUERTO
+======================================================================
+
+ 3. Asignaciones sobrescritas   (6)
+ un valor que se pisa antes de leerse
+   [linea 78]  muroLargo = 0                 asignacion sobrescrita: 'muroLargo' se reasigna sin haberse leido
+   [linea 79]  muroFrente = 0                asignacion sobrescrita: 'muroFrente' se reasigna sin haberse leido
+   [linea 90]  exactas = 0                   asignacion sobrescrita: 'exactas' se reasigna sin haberse leido
+   [linea 91]  faltante = 0                  asignacion sobrescrita: 'faltante' se reasigna sin haberse leido
+   [linea 106]  paquetes = 0                  asignacion sobrescrita: 'paquetes' se reasigna sin haberse leido
+   [linea 107]  sueltas = 0                   asignacion sobrescrita: 'sueltas' se reasigna sin haberse leido
+
+======================================================================
+ RESUMEN DE LA OPTIMIZACION
+======================================================================
+ Instrucciones antes      : 185
+ Instrucciones eliminadas : 6
+   inalcanzables          : 0
+   calculos repetidos     : 0
+   asign. sobrescritas    : 6
+   variables no usadas    : 0
+ Instrucciones despues    : 179
+ Reduccion                : 3.2%
+======================================================================
+
+======================================================================
+ CODIGO INTERMEDIO OPTIMIZADO
+======================================================================
+  1      RENDIMIENTO = 2
+  2      LITROS_CUBETA = 20
+  3      PRECIO_CUBETA = 4500
+  4      PROMO_LLEVA = 5
+  5      PROMO_PAGA = 4
+  6      PRECIO_MANO_OBRA = 100
+  7      frente = 0
+  8      longitud = 0
+  9      profundidad = 0
+ 10      areaFondo = 0
+ 11      areaMuros = 0
+ 12      areaTotal = 0
+ 13      litros = 0
+ 14      cubetas = 0
+ 15      cubetasPagadas = 0
+ 16      cubetasGratis = 0
+ 17      litrosComprados = 0
+ 18      litrosSobrantes = 0
+ 19      costoMaterial = 0
+ 20      costoSinPromo = 0
+ 21      ahorro = 0
+ 22      costoManoObra = 0
+ 23      total = 0
+ 24      func entrada:
+ 25      frente = 10
+ 26      longitud = 30
+ 27      profundidad = 2
+ 28      return
+ 29      endfunc entrada
+ 30      func areaDelFondo:
+ 31      t1 = f * l
+ 32      return t1
+ 33      endfunc areaDelFondo
+ 34      func areaDeLosMuros:
+ 35      t2 = l * p
+ 36      muroLargo = t2
+ 37      t3 = f * p
+ 38      muroFrente = t3
+ 39      t4 = 2 * muroLargo
+ 40      t5 = 2 * muroFrente
+ 41      t6 = t4 + t5
+ 42      return t6
+ 43      endfunc areaDeLosMuros
+ 44      func cubetasNecesarias:
+ 45      t7 = lts / LITROS_CUBETA
+ 46      exactas = t7
+ 47      t8 = lts % LITROS_CUBETA
+ 48      faltante = t8
+ 49      t9 = faltante > 0
+ 50      ifFalse t9 goto L1
+ 51      t10 = exactas + 1
+ 52      return t10
+ 53  L1:
+ 54      return exactas
+ 55      endfunc cubetasNecesarias
+ 56      func cubetasPorPagar:
+ 57      t11 = cbs / PROMO_LLEVA
+ 58      paquetes = t11
+ 59      t12 = cbs % PROMO_LLEVA
+ 60      sueltas = t12
+ 61      t13 = paquetes * PROMO_PAGA
+ 62      t14 = t13 + sueltas
+ 63      return t14
+ 64      endfunc cubetasPorPagar
+ 65      func calcular:
+ 66      param f
+ 67      param l
+ 68      t15 = call areaDelFondo, 2
+ 69      areaFondo = t15
+ 70      param f
+ 71      param l
+ 72      param p
+ 73      t16 = call areaDeLosMuros, 3
+ 74      areaMuros = t16
+ 75      t17 = areaFondo + areaMuros
+ 76      areaTotal = t17
+ 77      t18 = areaTotal / RENDIMIENTO
+ 78      litros = t18
+ 79      param litros
+ 80      t19 = call cubetasNecesarias, 1
+ 81      cubetas = t19
+ 82      param cubetas
+ 83      t20 = call cubetasPorPagar, 1
+ 84      cubetasPagadas = t20
+ 85      t21 = cubetas - cubetasPagadas
+ 86      cubetasGratis = t21
+ 87      t22 = cubetas * LITROS_CUBETA
+ 88      litrosComprados = t22
+ 89      t23 = litrosComprados - litros
+ 90      litrosSobrantes = t23
+ 91      t24 = cubetasPagadas * PRECIO_CUBETA
+ 92      costoMaterial = t24
+ 93      t25 = cubetas * PRECIO_CUBETA
+ 94      costoSinPromo = t25
+ 95      t26 = costoSinPromo - costoMaterial
+ 96      ahorro = t26
+ 97      t27 = areaTotal * PRECIO_MANO_OBRA
+ 98      costoManoObra = t27
+ 99      t28 = costoMaterial + costoManoObra
+100      total = t28
+101      return
+102      endfunc calcular
+103      func salida:
+104      print "========================================="
+105      print " PRESUPUESTO DE IMPERMEABILIZACION"
+106      print "========================================="
+107      print "1. DIMENSIONES DE LA PISCINA"
+108      print "   frente          = "
+109      print frente
+110      print " m"
+111      print "   largo           = "
+112      print longitud
+113      print " m"
+114      print "   profundidad     = "
+115      print profundidad
+116      print " m"
+117      print "2. SUPERFICIE A CUBRIR"
+118      print "   fondo           = "
+119      print areaFondo
+120      print " m2"
+121      print "   cuatro muros    = "
+122      print areaMuros
+123      print " m2"
+124      print "   area total      = "
+125      print areaTotal
+126      print " m2"
+127      print "3. MATERIAL"
+128      print "   rendimiento     = "
+129      print RENDIMIENTO
+130      print " m2 por litro a dos manos"
+131      print "   litros          = "
+132      print litros
+133      print " L"
+134      print "   cubetas de "
+135      print LITROS_CUBETA
+136      print " L = "
+137      print cubetas
+138      print "   litros comprados= "
+139      print litrosComprados
+140      print " L"
+141      print "   sobrante        = "
+142      print litrosSobrantes
+143      print " L"
+144      print "4. PROMOCION 5 POR 4"
+145      print "   cubetas pagadas = "
+146      print cubetasPagadas
+147      print "   cubetas gratis  = "
+148      print cubetasGratis
+149      print "5. MONTOS"
+150      print "   material sin promocion = "
+151      print costoSinPromo
+152      print " pesos"
+153      print "   material con promocion = "
+154      print costoMaterial
+155      print " pesos"
+156      print "   ahorro por promocion   = "
+157      print ahorro
+158      print " pesos"
+159      print "   mano de obra a "
+160      print PRECIO_MANO_OBRA
+161      print " por m2 = "
+162      print costoManoObra
+163      print " pesos"
+164      print "========================================="
+165      print " TOTAL DEL PRESUPUESTO = "
+166      print total
+167      print " pesos"
+168      print "========================================="
+169      return
+170      endfunc salida
+171      func ejecutar:
+172      call entrada, 0
+173      param frente
+174      param longitud
+175      param profundidad
+176      call calcular, 3
+177      call salida, 0
+178      return
+179      endfunc ejecutar
+======================================================================
+ Instrucciones: 179   |   Temporales usados: 28   |   Etiquetas: 1

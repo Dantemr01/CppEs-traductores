@@ -1,0 +1,499 @@
+======================================================================
+ ETAPA DE SINTESIS 3: GENERACION DE CODIGO MAQUINA (MV-Es)
+ Compilador del lenguaje C++Es
+======================================================================
+
+
+======================================================================
+ CODIGO MAQUINA  (ensamblador de la MV-Es)
+======================================================================
+ DIRECC.  BYTES        INSTRUCCION               ; QUE TRADUCE
+----------------------------------------------------------------------
+  0x1000   02 01 00 02  LOADI  R1, #2           ; RENDIMIENTO = 2
+  0x1004   02 02 00 14  LOADI  R2, #20          ; LITROS_CUBETA = 20
+  0x1008   02 03 11 94  LOADI  R3, #4500        ; PRECIO_CUBETA = 4500
+  0x100C   02 04 00 05  LOADI  R4, #5           ; PROMO_LLEVA = 5
+  0x1010   02 05 00 04  LOADI  R5, #4           ; PROMO_PAGA = 4
+  0x1014   02 06 00 64  LOADI  R6, #100         ; PRECIO_MANO_OBRA = 100
+  0x1018   02 07 00 00  LOADI  R7, #0           ; frente = 0
+  0x101C   03 01 20 00  STORE  0x2000, R1       ; guarda RENDIMIENTO
+  0x1020   02 01 00 00  LOADI  R1, #0           ; longitud = 0
+  0x1024   03 02 20 04  STORE  0x2004, R2       ; guarda LITROS_CUBETA
+  0x1028   02 02 00 00  LOADI  R2, #0           ; profundidad = 0
+  0x102C   03 03 20 08  STORE  0x2008, R3       ; guarda PRECIO_CUBETA
+  0x1030   02 03 00 00  LOADI  R3, #0           ; areaFondo = 0
+  0x1034   03 04 20 0C  STORE  0x200C, R4       ; guarda PROMO_LLEVA
+  0x1038   02 04 00 00  LOADI  R4, #0           ; areaMuros = 0
+  0x103C   03 05 20 10  STORE  0x2010, R5       ; guarda PROMO_PAGA
+  0x1040   02 05 00 00  LOADI  R5, #0           ; areaTotal = 0
+  0x1044   03 06 20 14  STORE  0x2014, R6       ; guarda PRECIO_MANO_OBRA
+  0x1048   02 06 00 00  LOADI  R6, #0           ; litros = 0
+  0x104C   03 07 20 18  STORE  0x2018, R7       ; guarda frente
+  0x1050   02 07 00 00  LOADI  R7, #0           ; cubetas = 0
+  0x1054   03 01 20 1C  STORE  0x201C, R1       ; guarda longitud
+  0x1058   02 01 00 00  LOADI  R1, #0           ; cubetasPagadas = 0
+  0x105C   03 02 20 20  STORE  0x2020, R2       ; guarda profundidad
+  0x1060   02 02 00 00  LOADI  R2, #0           ; cubetasGratis = 0
+  0x1064   03 03 20 24  STORE  0x2024, R3       ; guarda areaFondo
+  0x1068   02 03 00 00  LOADI  R3, #0           ; litrosComprados = 0
+  0x106C   03 04 20 28  STORE  0x2028, R4       ; guarda areaMuros
+  0x1070   02 04 00 00  LOADI  R4, #0           ; litrosSobrantes = 0
+  0x1074   03 05 20 2C  STORE  0x202C, R5       ; guarda areaTotal
+  0x1078   02 05 00 00  LOADI  R5, #0           ; costoMaterial = 0
+  0x107C   03 06 20 30  STORE  0x2030, R6       ; guarda litros
+  0x1080   02 06 00 00  LOADI  R6, #0           ; costoSinPromo = 0
+  0x1084   03 07 20 34  STORE  0x2034, R7       ; guarda cubetas
+  0x1088   02 07 00 00  LOADI  R7, #0           ; ahorro = 0
+  0x108C   03 01 20 38  STORE  0x2038, R1       ; guarda cubetasPagadas
+  0x1090   02 01 00 00  LOADI  R1, #0           ; costoManoObra = 0
+  0x1094   03 02 20 3C  STORE  0x203C, R2       ; guarda cubetasGratis
+  0x1098   02 02 00 00  LOADI  R2, #0           ; total = 0
+  0x109C   03 01 20 54  STORE  0x2054, R1       ; guarda costoManoObra
+  0x10A0   03 02 20 58  STORE  0x2058, R2       ; guarda total
+  0x10A4   03 03 20 40  STORE  0x2040, R3       ; guarda litrosComprados
+  0x10A8   03 04 20 44  STORE  0x2044, R4       ; guarda litrosSobrantes
+  0x10AC   03 05 20 48  STORE  0x2048, R5       ; guarda costoMaterial
+  0x10B0   03 06 20 4C  STORE  0x204C, R6       ; guarda costoSinPromo
+  0x10B4   03 07 20 50  STORE  0x2050, R7       ; guarda ahorro
+  0x10B8   43 00 14 EC  CALL   0x14EC           ; punto de entrada del programa
+  0x10BC   70 00 00 00  HALT                    ; fin del programa
+entrada:
+  0x10C0   02 01 00 0A  LOADI  R1, #10          ; frente = 10
+  0x10C4   02 02 00 1E  LOADI  R2, #30          ; longitud = 30
+  0x10C8   02 03 00 02  LOADI  R3, #2           ; profundidad = 2
+  0x10CC   03 01 20 18  STORE  0x2018, R1       ; guarda frente
+  0x10D0   03 02 20 1C  STORE  0x201C, R2       ; guarda longitud
+  0x10D4   03 03 20 20  STORE  0x2020, R3       ; guarda profundidad
+  0x10D8   44 00 00 00  RET                     ; return
+  0x10DC   44 00 00 00  RET                     ; fin de entrada
+areaDelFondo:
+  0x10E0   51 01 00 00  POP    R1               ; recoge el parametro l
+  0x10E4   03 01 20 5C  STORE  0x205C, R1       ; l = argumento 2
+  0x10E8   51 01 00 00  POP    R1               ; recoge el parametro f
+  0x10EC   03 01 20 60  STORE  0x2060, R1       ; f = argumento 1
+  0x10F0   01 02 20 5C  LOAD   R2, 0x205C       ; carga l
+  0x10F4   04 03 00 01  MOVE   R3, R1           ; copia para operar
+  0x10F8   12 03 00 02  MUL    R3, R2           ; t1 = f * l
+  0x10FC   04 08 00 03  MOVE   R8, R3           ; devuelve t1
+  0x1100   44 00 00 00  RET                     ; return
+  0x1104   44 00 00 00  RET                     ; fin de areaDelFondo
+areaDeLosMuros:
+  0x1108   51 01 00 00  POP    R1               ; recoge el parametro p
+  0x110C   03 01 20 68  STORE  0x2068, R1       ; p = argumento 3
+  0x1110   51 01 00 00  POP    R1               ; recoge el parametro l
+  0x1114   03 01 20 6C  STORE  0x206C, R1       ; l = argumento 2
+  0x1118   51 01 00 00  POP    R1               ; recoge el parametro f
+  0x111C   03 01 20 70  STORE  0x2070, R1       ; f = argumento 1
+  0x1120   01 01 20 6C  LOAD   R1, 0x206C       ; carga l
+  0x1124   01 02 20 68  LOAD   R2, 0x2068       ; carga p
+  0x1128   04 03 00 01  MOVE   R3, R1           ; copia para operar
+  0x112C   12 03 00 02  MUL    R3, R2           ; t2 = l * p
+  0x1130   01 04 20 70  LOAD   R4, 0x2070       ; carga f
+  0x1134   04 05 00 04  MOVE   R5, R4           ; copia para operar
+  0x1138   12 05 00 02  MUL    R5, R2           ; t3 = f * p
+  0x113C   02 06 00 02  LOADI  R6, #2           ; carga 2
+  0x1140   04 07 00 06  MOVE   R7, R6           ; copia para operar
+  0x1144   12 07 00 03  MUL    R7, R3           ; t4 = 2 * muroLargo
+  0x1148   02 06 00 02  LOADI  R6, #2           ; carga 2
+  0x114C   04 01 00 06  MOVE   R1, R6           ; copia para operar
+  0x1150   12 01 00 05  MUL    R1, R5           ; t5 = 2 * muroFrente
+  0x1154   10 07 00 01  ADD    R7, R1           ; t6 = t4 + t5
+  0x1158   04 08 00 07  MOVE   R8, R7           ; devuelve t6
+  0x115C   03 03 20 78  STORE  0x2078, R3       ; guarda areaDeLosMuros.muroLargo
+  0x1160   03 05 20 80  STORE  0x2080, R5       ; guarda areaDeLosMuros.muroFrente
+  0x1164   44 00 00 00  RET                     ; return
+  0x1168   44 00 00 00  RET                     ; fin de areaDeLosMuros
+cubetasNecesarias:
+  0x116C   51 01 00 00  POP    R1               ; recoge el parametro lts
+  0x1170   03 01 20 90  STORE  0x2090, R1       ; lts = argumento 1
+  0x1174   01 02 20 04  LOAD   R2, 0x2004       ; carga LITROS_CUBETA
+  0x1178   04 03 00 01  MOVE   R3, R1           ; copia para operar
+  0x117C   13 03 00 02  DIV    R3, R2           ; t7 = lts / LITROS_CUBETA
+  0x1180   04 04 00 01  MOVE   R4, R1           ; copia para operar
+  0x1184   14 04 00 02  MOD    R4, R2           ; t8 = lts % LITROS_CUBETA
+  0x1188   02 05 00 00  LOADI  R5, #0           ; carga 0
+  0x118C   04 06 00 04  MOVE   R6, R4           ; copia para operar
+  0x1190   22 06 00 05  CMPGT  R6, R5           ; t9 = faltante > 0
+  0x1194   03 03 20 98  STORE  0x2098, R3       ; guarda cubetasNecesarias.exactas
+  0x1198   03 04 20 A0  STORE  0x20A0, R4       ; guarda cubetasNecesarias.faltante
+  0x119C   41 06 11 B8  JZ     R6, 0x11B8       ; ifFalse t9 goto L1
+  0x11A0   01 01 20 98  LOAD   R1, 0x2098       ; carga exactas
+  0x11A4   02 02 00 01  LOADI  R2, #1           ; carga 1
+  0x11A8   04 03 00 01  MOVE   R3, R1           ; copia para operar
+  0x11AC   10 03 00 02  ADD    R3, R2           ; t10 = exactas + 1
+  0x11B0   04 08 00 03  MOVE   R8, R3           ; devuelve t10
+  0x11B4   44 00 00 00  RET                     ; return
+L1:
+  0x11B8   01 01 20 98  LOAD   R1, 0x2098       ; carga el valor de retorno
+  0x11BC   04 08 00 01  MOVE   R8, R1           ; devuelve exactas
+  0x11C0   44 00 00 00  RET                     ; return
+  0x11C4   44 00 00 00  RET                     ; fin de cubetasNecesarias
+cubetasPorPagar:
+  0x11C8   51 01 00 00  POP    R1               ; recoge el parametro cbs
+  0x11CC   03 01 20 AC  STORE  0x20AC, R1       ; cbs = argumento 1
+  0x11D0   01 02 20 0C  LOAD   R2, 0x200C       ; carga PROMO_LLEVA
+  0x11D4   04 03 00 01  MOVE   R3, R1           ; copia para operar
+  0x11D8   13 03 00 02  DIV    R3, R2           ; t11 = cbs / PROMO_LLEVA
+  0x11DC   04 04 00 01  MOVE   R4, R1           ; copia para operar
+  0x11E0   14 04 00 02  MOD    R4, R2           ; t12 = cbs % PROMO_LLEVA
+  0x11E4   01 05 20 10  LOAD   R5, 0x2010       ; carga PROMO_PAGA
+  0x11E8   04 06 00 03  MOVE   R6, R3           ; copia para operar
+  0x11EC   12 06 00 05  MUL    R6, R5           ; t13 = paquetes * PROMO_PAGA
+  0x11F0   10 06 00 04  ADD    R6, R4           ; t14 = t13 + sueltas
+  0x11F4   04 08 00 06  MOVE   R8, R6           ; devuelve t14
+  0x11F8   03 03 20 B4  STORE  0x20B4, R3       ; guarda cubetasPorPagar.paquetes
+  0x11FC   03 04 20 BC  STORE  0x20BC, R4       ; guarda cubetasPorPagar.sueltas
+  0x1200   44 00 00 00  RET                     ; return
+  0x1204   44 00 00 00  RET                     ; fin de cubetasPorPagar
+calcular:
+  0x1208   51 01 00 00  POP    R1               ; recoge el parametro p
+  0x120C   03 01 20 C8  STORE  0x20C8, R1       ; p = argumento 3
+  0x1210   51 01 00 00  POP    R1               ; recoge el parametro l
+  0x1214   03 01 20 CC  STORE  0x20CC, R1       ; l = argumento 2
+  0x1218   51 01 00 00  POP    R1               ; recoge el parametro f
+  0x121C   03 01 20 D0  STORE  0x20D0, R1       ; f = argumento 1
+  0x1220   50 01 00 00  PUSH   R1               ; param f
+  0x1224   01 02 20 CC  LOAD   R2, 0x20CC       ; carga el argumento
+  0x1228   50 02 00 00  PUSH   R2               ; param l
+  0x122C   43 00 10 E0  CALL   0x10E0           ; llama a areaDelFondo con 2 argumento(s)
+  0x1230   04 01 00 08  MOVE   R1, R8           ; t15 = valor devuelto
+  0x1234   01 02 20 D0  LOAD   R2, 0x20D0       ; carga el argumento
+  0x1238   50 02 00 00  PUSH   R2               ; param f
+  0x123C   01 03 20 CC  LOAD   R3, 0x20CC       ; carga el argumento
+  0x1240   50 03 00 00  PUSH   R3               ; param l
+  0x1244   01 04 20 C8  LOAD   R4, 0x20C8       ; carga el argumento
+  0x1248   50 04 00 00  PUSH   R4               ; param p
+  0x124C   03 01 20 24  STORE  0x2024, R1       ; guarda areaFondo
+  0x1250   43 00 11 08  CALL   0x1108           ; llama a areaDeLosMuros con 3 argumento(s)
+  0x1254   04 01 00 08  MOVE   R1, R8           ; t16 = valor devuelto
+  0x1258   01 02 20 24  LOAD   R2, 0x2024       ; carga areaFondo
+  0x125C   04 03 00 02  MOVE   R3, R2           ; copia para operar
+  0x1260   10 03 00 01  ADD    R3, R1           ; t17 = areaFondo + areaMuros
+  0x1264   01 04 20 00  LOAD   R4, 0x2000       ; carga RENDIMIENTO
+  0x1268   04 05 00 03  MOVE   R5, R3           ; copia para operar
+  0x126C   13 05 00 04  DIV    R5, R4           ; t18 = areaTotal / RENDIMIENTO
+  0x1270   50 05 00 00  PUSH   R5               ; param litros
+  0x1274   03 01 20 28  STORE  0x2028, R1       ; guarda areaMuros
+  0x1278   03 03 20 2C  STORE  0x202C, R3       ; guarda areaTotal
+  0x127C   03 05 20 30  STORE  0x2030, R5       ; guarda litros
+  0x1280   43 00 11 6C  CALL   0x116C           ; llama a cubetasNecesarias con 1 argumento(s)
+  0x1284   04 01 00 08  MOVE   R1, R8           ; t19 = valor devuelto
+  0x1288   50 01 00 00  PUSH   R1               ; param cubetas
+  0x128C   03 01 20 34  STORE  0x2034, R1       ; guarda cubetas
+  0x1290   43 00 11 C8  CALL   0x11C8           ; llama a cubetasPorPagar con 1 argumento(s)
+  0x1294   04 01 00 08  MOVE   R1, R8           ; t20 = valor devuelto
+  0x1298   01 02 20 34  LOAD   R2, 0x2034       ; carga cubetas
+  0x129C   04 03 00 02  MOVE   R3, R2           ; copia para operar
+  0x12A0   11 03 00 01  SUB    R3, R1           ; t21 = cubetas - cubetasPagadas
+  0x12A4   01 04 20 04  LOAD   R4, 0x2004       ; carga LITROS_CUBETA
+  0x12A8   04 05 00 02  MOVE   R5, R2           ; copia para operar
+  0x12AC   12 05 00 04  MUL    R5, R4           ; t22 = cubetas * LITROS_CUBETA
+  0x12B0   01 06 20 30  LOAD   R6, 0x2030       ; carga litros
+  0x12B4   04 07 00 05  MOVE   R7, R5           ; copia para operar
+  0x12B8   11 07 00 06  SUB    R7, R6           ; t23 = litrosComprados - litros
+  0x12BC   03 03 20 3C  STORE  0x203C, R3       ; guarda cubetasGratis
+  0x12C0   01 03 20 08  LOAD   R3, 0x2008       ; carga PRECIO_CUBETA
+  0x12C4   04 02 00 01  MOVE   R2, R1           ; copia para operar
+  0x12C8   12 02 00 03  MUL    R2, R3           ; t24 = cubetasPagadas * PRECIO_CUBETA
+  0x12CC   01 04 20 34  LOAD   R4, 0x2034       ; carga cubetas
+  0x12D0   03 05 20 40  STORE  0x2040, R5       ; guarda litrosComprados
+  0x12D4   04 05 00 04  MOVE   R5, R4           ; copia para operar
+  0x12D8   12 05 00 03  MUL    R5, R3           ; t25 = cubetas * PRECIO_CUBETA
+  0x12DC   04 06 00 05  MOVE   R6, R5           ; copia para operar
+  0x12E0   11 06 00 02  SUB    R6, R2           ; t26 = costoSinPromo - costoMaterial
+  0x12E4   03 07 20 44  STORE  0x2044, R7       ; guarda litrosSobrantes
+  0x12E8   01 07 20 2C  LOAD   R7, 0x202C       ; carga areaTotal
+  0x12EC   03 01 20 38  STORE  0x2038, R1       ; guarda cubetasPagadas
+  0x12F0   01 01 20 14  LOAD   R1, 0x2014       ; carga PRECIO_MANO_OBRA
+  0x12F4   04 04 00 07  MOVE   R4, R7           ; copia para operar
+  0x12F8   12 04 00 01  MUL    R4, R1           ; t27 = areaTotal * PRECIO_MANO_OBRA
+  0x12FC   04 03 00 02  MOVE   R3, R2           ; copia para operar
+  0x1300   10 03 00 04  ADD    R3, R4           ; t28 = costoMaterial + costoManoObra
+  0x1304   03 02 20 48  STORE  0x2048, R2       ; guarda costoMaterial
+  0x1308   03 03 20 58  STORE  0x2058, R3       ; guarda total
+  0x130C   03 04 20 54  STORE  0x2054, R4       ; guarda costoManoObra
+  0x1310   03 05 20 4C  STORE  0x204C, R5       ; guarda costoSinPromo
+  0x1314   03 06 20 50  STORE  0x2050, R6       ; guarda ahorro
+  0x1318   44 00 00 00  RET                     ; return
+  0x131C   44 00 00 00  RET                     ; fin de calcular
+salida:
+  0x1320   62 00 40 00  PRINTS 0x4000           ; imprime un literal
+  0x1324   63 00 00 00  NL                      ; fin de la linea
+  0x1328   62 00 40 04  PRINTS 0x4004           ; imprime un literal
+  0x132C   63 00 00 00  NL                      ; fin de la linea
+  0x1330   62 00 40 00  PRINTS 0x4000           ; imprime un literal
+  0x1334   63 00 00 00  NL                      ; fin de la linea
+  0x1338   62 00 40 08  PRINTS 0x4008           ; imprime un literal
+  0x133C   63 00 00 00  NL                      ; fin de la linea
+  0x1340   62 00 40 0C  PRINTS 0x400C           ; imprime un literal
+  0x1344   01 01 20 18  LOAD   R1, 0x2018       ; carga frente
+  0x1348   61 01 00 00  PRINT  R1               ; imprime frente
+  0x134C   62 00 40 10  PRINTS 0x4010           ; imprime un literal
+  0x1350   63 00 00 00  NL                      ; fin de la linea
+  0x1354   62 00 40 14  PRINTS 0x4014           ; imprime un literal
+  0x1358   01 02 20 1C  LOAD   R2, 0x201C       ; carga longitud
+  0x135C   61 02 00 00  PRINT  R2               ; imprime longitud
+  0x1360   62 00 40 10  PRINTS 0x4010           ; imprime un literal
+  0x1364   63 00 00 00  NL                      ; fin de la linea
+  0x1368   62 00 40 18  PRINTS 0x4018           ; imprime un literal
+  0x136C   01 03 20 20  LOAD   R3, 0x2020       ; carga profundidad
+  0x1370   61 03 00 00  PRINT  R3               ; imprime profundidad
+  0x1374   62 00 40 10  PRINTS 0x4010           ; imprime un literal
+  0x1378   63 00 00 00  NL                      ; fin de la linea
+  0x137C   62 00 40 1C  PRINTS 0x401C           ; imprime un literal
+  0x1380   63 00 00 00  NL                      ; fin de la linea
+  0x1384   62 00 40 20  PRINTS 0x4020           ; imprime un literal
+  0x1388   01 04 20 24  LOAD   R4, 0x2024       ; carga areaFondo
+  0x138C   61 04 00 00  PRINT  R4               ; imprime areaFondo
+  0x1390   62 00 40 24  PRINTS 0x4024           ; imprime un literal
+  0x1394   63 00 00 00  NL                      ; fin de la linea
+  0x1398   62 00 40 28  PRINTS 0x4028           ; imprime un literal
+  0x139C   01 05 20 28  LOAD   R5, 0x2028       ; carga areaMuros
+  0x13A0   61 05 00 00  PRINT  R5               ; imprime areaMuros
+  0x13A4   62 00 40 24  PRINTS 0x4024           ; imprime un literal
+  0x13A8   63 00 00 00  NL                      ; fin de la linea
+  0x13AC   62 00 40 2C  PRINTS 0x402C           ; imprime un literal
+  0x13B0   01 06 20 2C  LOAD   R6, 0x202C       ; carga areaTotal
+  0x13B4   61 06 00 00  PRINT  R6               ; imprime areaTotal
+  0x13B8   62 00 40 24  PRINTS 0x4024           ; imprime un literal
+  0x13BC   63 00 00 00  NL                      ; fin de la linea
+  0x13C0   62 00 40 30  PRINTS 0x4030           ; imprime un literal
+  0x13C4   63 00 00 00  NL                      ; fin de la linea
+  0x13C8   62 00 40 34  PRINTS 0x4034           ; imprime un literal
+  0x13CC   01 07 20 00  LOAD   R7, 0x2000       ; carga RENDIMIENTO
+  0x13D0   61 07 00 00  PRINT  R7               ; imprime RENDIMIENTO
+  0x13D4   62 00 40 38  PRINTS 0x4038           ; imprime un literal
+  0x13D8   63 00 00 00  NL                      ; fin de la linea
+  0x13DC   62 00 40 3C  PRINTS 0x403C           ; imprime un literal
+  0x13E0   01 01 20 30  LOAD   R1, 0x2030       ; carga litros
+  0x13E4   61 01 00 00  PRINT  R1               ; imprime litros
+  0x13E8   62 00 40 40  PRINTS 0x4040           ; imprime un literal
+  0x13EC   63 00 00 00  NL                      ; fin de la linea
+  0x13F0   62 00 40 44  PRINTS 0x4044           ; imprime un literal
+  0x13F4   01 02 20 04  LOAD   R2, 0x2004       ; carga LITROS_CUBETA
+  0x13F8   61 02 00 00  PRINT  R2               ; imprime LITROS_CUBETA
+  0x13FC   62 00 40 48  PRINTS 0x4048           ; imprime un literal
+  0x1400   01 03 20 34  LOAD   R3, 0x2034       ; carga cubetas
+  0x1404   61 03 00 00  PRINT  R3               ; imprime cubetas
+  0x1408   63 00 00 00  NL                      ; fin de la linea
+  0x140C   62 00 40 4C  PRINTS 0x404C           ; imprime un literal
+  0x1410   01 04 20 40  LOAD   R4, 0x2040       ; carga litrosComprados
+  0x1414   61 04 00 00  PRINT  R4               ; imprime litrosComprados
+  0x1418   62 00 40 40  PRINTS 0x4040           ; imprime un literal
+  0x141C   63 00 00 00  NL                      ; fin de la linea
+  0x1420   62 00 40 50  PRINTS 0x4050           ; imprime un literal
+  0x1424   01 05 20 44  LOAD   R5, 0x2044       ; carga litrosSobrantes
+  0x1428   61 05 00 00  PRINT  R5               ; imprime litrosSobrantes
+  0x142C   62 00 40 40  PRINTS 0x4040           ; imprime un literal
+  0x1430   63 00 00 00  NL                      ; fin de la linea
+  0x1434   62 00 40 54  PRINTS 0x4054           ; imprime un literal
+  0x1438   63 00 00 00  NL                      ; fin de la linea
+  0x143C   62 00 40 58  PRINTS 0x4058           ; imprime un literal
+  0x1440   01 06 20 38  LOAD   R6, 0x2038       ; carga cubetasPagadas
+  0x1444   61 06 00 00  PRINT  R6               ; imprime cubetasPagadas
+  0x1448   63 00 00 00  NL                      ; fin de la linea
+  0x144C   62 00 40 5C  PRINTS 0x405C           ; imprime un literal
+  0x1450   01 07 20 3C  LOAD   R7, 0x203C       ; carga cubetasGratis
+  0x1454   61 07 00 00  PRINT  R7               ; imprime cubetasGratis
+  0x1458   63 00 00 00  NL                      ; fin de la linea
+  0x145C   62 00 40 60  PRINTS 0x4060           ; imprime un literal
+  0x1460   63 00 00 00  NL                      ; fin de la linea
+  0x1464   62 00 40 64  PRINTS 0x4064           ; imprime un literal
+  0x1468   01 01 20 4C  LOAD   R1, 0x204C       ; carga costoSinPromo
+  0x146C   61 01 00 00  PRINT  R1               ; imprime costoSinPromo
+  0x1470   62 00 40 68  PRINTS 0x4068           ; imprime un literal
+  0x1474   63 00 00 00  NL                      ; fin de la linea
+  0x1478   62 00 40 6C  PRINTS 0x406C           ; imprime un literal
+  0x147C   01 02 20 48  LOAD   R2, 0x2048       ; carga costoMaterial
+  0x1480   61 02 00 00  PRINT  R2               ; imprime costoMaterial
+  0x1484   62 00 40 68  PRINTS 0x4068           ; imprime un literal
+  0x1488   63 00 00 00  NL                      ; fin de la linea
+  0x148C   62 00 40 70  PRINTS 0x4070           ; imprime un literal
+  0x1490   01 03 20 50  LOAD   R3, 0x2050       ; carga ahorro
+  0x1494   61 03 00 00  PRINT  R3               ; imprime ahorro
+  0x1498   62 00 40 68  PRINTS 0x4068           ; imprime un literal
+  0x149C   63 00 00 00  NL                      ; fin de la linea
+  0x14A0   62 00 40 74  PRINTS 0x4074           ; imprime un literal
+  0x14A4   01 04 20 14  LOAD   R4, 0x2014       ; carga PRECIO_MANO_OBRA
+  0x14A8   61 04 00 00  PRINT  R4               ; imprime PRECIO_MANO_OBRA
+  0x14AC   62 00 40 78  PRINTS 0x4078           ; imprime un literal
+  0x14B0   01 05 20 54  LOAD   R5, 0x2054       ; carga costoManoObra
+  0x14B4   61 05 00 00  PRINT  R5               ; imprime costoManoObra
+  0x14B8   62 00 40 68  PRINTS 0x4068           ; imprime un literal
+  0x14BC   63 00 00 00  NL                      ; fin de la linea
+  0x14C0   62 00 40 00  PRINTS 0x4000           ; imprime un literal
+  0x14C4   63 00 00 00  NL                      ; fin de la linea
+  0x14C8   62 00 40 7C  PRINTS 0x407C           ; imprime un literal
+  0x14CC   01 06 20 58  LOAD   R6, 0x2058       ; carga total
+  0x14D0   61 06 00 00  PRINT  R6               ; imprime total
+  0x14D4   62 00 40 68  PRINTS 0x4068           ; imprime un literal
+  0x14D8   63 00 00 00  NL                      ; fin de la linea
+  0x14DC   62 00 40 00  PRINTS 0x4000           ; imprime un literal
+  0x14E0   63 00 00 00  NL                      ; fin de la linea
+  0x14E4   44 00 00 00  RET                     ; return
+  0x14E8   44 00 00 00  RET                     ; fin de salida
+ejecutar:
+  0x14EC   43 00 10 C0  CALL   0x10C0           ; llama a entrada con 0 argumento(s)
+  0x14F0   01 01 20 18  LOAD   R1, 0x2018       ; carga el argumento
+  0x14F4   50 01 00 00  PUSH   R1               ; param frente
+  0x14F8   01 02 20 1C  LOAD   R2, 0x201C       ; carga el argumento
+  0x14FC   50 02 00 00  PUSH   R2               ; param longitud
+  0x1500   01 03 20 20  LOAD   R3, 0x2020       ; carga el argumento
+  0x1504   50 03 00 00  PUSH   R3               ; param profundidad
+  0x1508   43 00 12 08  CALL   0x1208           ; llama a calcular con 3 argumento(s)
+  0x150C   43 00 13 20  CALL   0x1320           ; llama a salida con 0 argumento(s)
+  0x1510   44 00 00 00  RET                     ; return
+  0x1514   44 00 00 00  RET                     ; fin de ejecutar
+======================================================================
+ Instrucciones maquina: 326   |   Bytes de codigo: 1304   |   Entrada: ejecutar
+======================================================================
+
+======================================================================
+ TABLA DE SIMBOLOS CON DIRECCIONES DE MEMORIA
+======================================================================
+SIMBOLO                DIRECCION    SEGMENTO     CLASE
+----------------------------------------------------------------------
+RENDIMIENTO            0x2000       DATOS        Variable
+LITROS_CUBETA          0x2004       DATOS        Variable
+PRECIO_CUBETA          0x2008       DATOS        Variable
+PROMO_LLEVA            0x200C       DATOS        Variable
+PROMO_PAGA             0x2010       DATOS        Variable
+PRECIO_MANO_OBRA       0x2014       DATOS        Variable
+frente                 0x2018       DATOS        Variable
+longitud               0x201C       DATOS        Variable
+profundidad            0x2020       DATOS        Variable
+areaFondo              0x2024       DATOS        Variable
+areaMuros              0x2028       DATOS        Variable
+areaTotal              0x202C       DATOS        Variable
+litros                 0x2030       DATOS        Variable
+cubetas                0x2034       DATOS        Variable
+cubetasPagadas         0x2038       DATOS        Variable
+cubetasGratis          0x203C       DATOS        Variable
+litrosComprados        0x2040       DATOS        Variable
+litrosSobrantes        0x2044       DATOS        Variable
+costoMaterial          0x2048       DATOS        Variable
+costoSinPromo          0x204C       DATOS        Variable
+ahorro                 0x2050       DATOS        Variable
+costoManoObra          0x2054       DATOS        Variable
+total                  0x2058       DATOS        Variable
+areaDelFondo.l         0x205C       DATOS        Variable
+areaDelFondo.f         0x2060       DATOS        Variable
+t1                     0x2064       DATOS        Temporal
+areaDeLosMuros.p       0x2068       DATOS        Variable
+areaDeLosMuros.l       0x206C       DATOS        Variable
+areaDeLosMuros.f       0x2070       DATOS        Variable
+t2                     0x2074       DATOS        Temporal
+areaDeLosMuros.muroLargo 0x2078       DATOS        Variable
+t3                     0x207C       DATOS        Temporal
+areaDeLosMuros.muroFrente 0x2080       DATOS        Variable
+t4                     0x2084       DATOS        Temporal
+t5                     0x2088       DATOS        Temporal
+t6                     0x208C       DATOS        Temporal
+cubetasNecesarias.lts  0x2090       DATOS        Variable
+t7                     0x2094       DATOS        Temporal
+cubetasNecesarias.exactas 0x2098       DATOS        Variable
+t8                     0x209C       DATOS        Temporal
+cubetasNecesarias.faltante 0x20A0       DATOS        Variable
+t9                     0x20A4       DATOS        Temporal
+t10                    0x20A8       DATOS        Temporal
+cubetasPorPagar.cbs    0x20AC       DATOS        Variable
+t11                    0x20B0       DATOS        Temporal
+cubetasPorPagar.paquetes 0x20B4       DATOS        Variable
+t12                    0x20B8       DATOS        Temporal
+cubetasPorPagar.sueltas 0x20BC       DATOS        Variable
+t13                    0x20C0       DATOS        Temporal
+t14                    0x20C4       DATOS        Temporal
+calcular.p             0x20C8       DATOS        Variable
+calcular.l             0x20CC       DATOS        Variable
+calcular.f             0x20D0       DATOS        Variable
+t15                    0x20D4       DATOS        Temporal
+t16                    0x20D8       DATOS        Temporal
+t17                    0x20DC       DATOS        Temporal
+t18                    0x20E0       DATOS        Temporal
+t19                    0x20E4       DATOS        Temporal
+t20                    0x20E8       DATOS        Temporal
+t21                    0x20EC       DATOS        Temporal
+t22                    0x20F0       DATOS        Temporal
+t23                    0x20F4       DATOS        Temporal
+t24                    0x20F8       DATOS        Temporal
+t25                    0x20FC       DATOS        Temporal
+t26                    0x2100       DATOS        Temporal
+t27                    0x2104       DATOS        Temporal
+t28                    0x2108       DATOS        Temporal
+=================...   0x4000       CADENAS      Literal
+ PRESUPUESTO DE I...   0x4004       CADENAS      Literal
+1. DIMENSIONES DE...   0x4008       CADENAS      Literal
+   frente        ...   0x400C       CADENAS      Literal
+ m                     0x4010       CADENAS      Literal
+   largo         ...   0x4014       CADENAS      Literal
+   profundidad   ...   0x4018       CADENAS      Literal
+2. SUPERFICIE A C...   0x401C       CADENAS      Literal
+   fondo         ...   0x4020       CADENAS      Literal
+ m2                    0x4024       CADENAS      Literal
+   cuatro muros  ...   0x4028       CADENAS      Literal
+   area total    ...   0x402C       CADENAS      Literal
+3. MATERIAL            0x4030       CADENAS      Literal
+   rendimiento   ...   0x4034       CADENAS      Literal
+ m2 por litro a d...   0x4038       CADENAS      Literal
+   litros        ...   0x403C       CADENAS      Literal
+ L                     0x4040       CADENAS      Literal
+   cubetas de          0x4044       CADENAS      Literal
+ L =                   0x4048       CADENAS      Literal
+   litros comprad...   0x404C       CADENAS      Literal
+   sobrante      ...   0x4050       CADENAS      Literal
+4. PROMOCION 5 POR 4   0x4054       CADENAS      Literal
+   cubetas pagada...   0x4058       CADENAS      Literal
+   cubetas gratis...   0x405C       CADENAS      Literal
+5. MONTOS              0x4060       CADENAS      Literal
+   material sin p...   0x4064       CADENAS      Literal
+ pesos                 0x4068       CADENAS      Literal
+   material con p...   0x406C       CADENAS      Literal
+   ahorro por pro...   0x4070       CADENAS      Literal
+   mano de obra a      0x4074       CADENAS      Literal
+ por m2 =              0x4078       CADENAS      Literal
+ TOTAL DEL PRESUP...   0x407C       CADENAS      Literal
+entrada                0x10C0       CODIGO       Metodo
+areaDelFondo           0x10E0       CODIGO       Metodo
+areaDeLosMuros         0x1108       CODIGO       Metodo
+cubetasNecesarias      0x116C       CODIGO       Metodo
+L1                     0x11B8       CODIGO       Etiqueta
+cubetasPorPagar        0x11C8       CODIGO       Metodo
+calcular               0x1208       CODIGO       Metodo
+salida                 0x1320       CODIGO       Metodo
+ejecutar               0x14EC       CODIGO       Metodo
+======================================================================
+ Datos: 67 (268 bytes)   |   Cadenas: 32   |   Simbolos de codigo: 9
+======================================================================
+
+======================================================================
+ OPTIMIZACION DE INSTRUCCIONES  (mirilla)
+======================================================================
+
+ 2. Recargas desde memoria de un valor que esta en registro   (4)
+   LOAD   R1, 0x2060          recarga inutil: el valor sigue en R1
+   LOAD   R1, 0x2090          recarga inutil: el valor sigue en R1
+   LOAD   R1, 0x20AC          recarga inutil: el valor sigue en R1
+   LOAD   R1, 0x20D0          recarga inutil: el valor sigue en R1
+
+======================================================================
+ RESUMEN DE LA OPTIMIZACION DE INSTRUCCIONES
+======================================================================
+ Instrucciones antes      : 330
+ Instrucciones eliminadas : 4
+   copias nulas           : 0
+   recargas               : 4
+   almacen. duplicados    : 0
+   saltos nulos           : 0
+ Instrucciones despues    : 326
+ Reduccion                : 1.2%
+======================================================================
+
+======================================================================
+ ECONOMIAS CONSEGUIDAS DURANTE LA GENERACION
+======================================================================
+ Cargas evitadas (el valor ya estaba en un registro) : 51
+ Copias ahorradas (reuso del registro de un temporal): 22
+ Guardados evitados (temporal que ya nadie lee)      : 6
+ Desalojos de registro, 'spill'                      : 39
+ Instrucciones que esas economias ahorraron          : 79
+======================================================================

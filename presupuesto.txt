@@ -1,0 +1,199 @@
+/* =====================================================================
+   PRESUPUESTO DE IMPERMEABILIZACION DE UNA PISCINA
+
+   Calcula el costo de impermeabilizar una piscina rectangular.
+
+   DATOS DEL PROBLEMA
+     frente          10 metros
+     longitud           30 metros
+     profundidad      2 metros
+     rendimiento      1 litro cubre 2 metros cuadrados a dos manos
+     cubeta          20 litros
+     precio cubeta   4500 pesos
+     promocion       5 cubetas por el precio de 4
+     mano de obra    100 pesos por metro cuadrado
+
+   ORGANIZACION
+     entrada()   inicializa las variables, sin captura de datos
+     calcular()  recibe los tres datos como parametros y hace las cuentas
+     salida()    imprime el desglose
+   ===================================================================== */
+
+#incluir <flujo_es>
+
+clase PresupuestoPiscina {
+
+    /* --- Datos fijos del proveedor ----------------------------------- */
+    publico constante entero RENDIMIENTO     = 2;      /* m2 por litro   */
+    publico constante entero LITROS_CUBETA   = 20;
+    publico constante entero PRECIO_CUBETA   = 4500;
+    publico constante entero PROMO_LLEVA     = 5;
+    publico constante entero PROMO_PAGA      = 4;
+    publico constante entero PRECIO_MANO_OBRA = 100;   /* pesos por m2   */
+
+    /* --- Datos de entrada -------------------------------------------- */
+    publico entero frente      = 0;
+    publico entero longitud       = 0;
+    publico entero profundidad = 0;
+
+    /* --- Resultados de los calculos ---------------------------------- */
+    publico entero areaFondo      = 0;
+    publico entero areaMuros      = 0;
+    publico entero areaTotal      = 0;
+    publico entero litros         = 0;
+    publico entero cubetas        = 0;
+    publico entero cubetasPagadas = 0;
+    publico entero cubetasGratis  = 0;
+    publico entero litrosComprados = 0;
+    publico entero litrosSobrantes = 0;
+    publico entero costoMaterial  = 0;
+    publico entero costoSinPromo  = 0;
+    publico entero ahorro         = 0;
+    publico entero costoManoObra  = 0;
+    publico entero total          = 0;
+
+    /* =================================================================
+       ENTRADA
+       Las variables quedan inicializadas desde el inicio. No se captura
+       nada por teclado.
+       ================================================================= */
+    publico vacio entrada() {
+        frente      = 10;
+        longitud       = 30;
+        profundidad = 2;
+        retornar;
+    }
+
+    /* =================================================================
+       FUNCIONES AUXILIARES CON PARAMETROS
+       ================================================================= */
+
+    /* Fondo de la piscina. */
+    publico entero areaDelFondo(entero f, entero l) {
+        retornar f * l;
+    }
+
+    /* Los cuatro muros: dos de longitud y dos de frente. */
+    publico entero areaDeLosMuros(entero f, entero l, entero p) {
+        entero muroLargo  = 0;
+        entero muroFrente = 0;
+
+        muroLargo  = l * p;
+        muroFrente = f * p;
+
+        retornar 2 * muroLargo + 2 * muroFrente;
+    }
+
+    /* Cubetas completas: la division entera se redondea hacia arriba,
+       porque no se vende media cubeta. */
+    publico entero cubetasNecesarias(entero lts) {
+        entero exactas  = 0;
+        entero faltante = 0;
+
+        exactas  = lts / LITROS_CUBETA;
+        faltante = lts % LITROS_CUBETA;
+
+        si (faltante > 0) {
+            retornar exactas + 1;
+        }
+
+        retornar exactas;
+    }
+
+    /* Promocion 5 por 4: por cada cinco cubetas solo se pagan cuatro,
+       y las que no completan un paquete se pagan enteras. */
+    publico entero cubetasPorPagar(entero cbs) {
+        entero paquetes = 0;
+        entero sueltas  = 0;
+
+        paquetes = cbs / PROMO_LLEVA;
+        sueltas  = cbs % PROMO_LLEVA;
+
+        retornar paquetes * PROMO_PAGA + sueltas;
+    }
+
+    /* =================================================================
+       CALCULO
+       Recibe las tres dimensiones como parametros y deja los resultados
+       en los atributos de la clase.
+       ================================================================= */
+    publico vacio calcular(entero f, entero l, entero p) {
+
+        areaFondo = areaDelFondo(f, l);
+        areaMuros = areaDeLosMuros(f, l, p);
+        areaTotal = areaFondo + areaMuros;
+
+        litros = areaTotal / RENDIMIENTO;
+
+        cubetas         = cubetasNecesarias(litros);
+        cubetasPagadas  = cubetasPorPagar(cubetas);
+        cubetasGratis   = cubetas - cubetasPagadas;
+
+        litrosComprados = cubetas * LITROS_CUBETA;
+        litrosSobrantes = litrosComprados - litros;
+
+        costoMaterial = cubetasPagadas * PRECIO_CUBETA;
+        costoSinPromo = cubetas * PRECIO_CUBETA;
+        ahorro        = costoSinPromo - costoMaterial;
+
+        costoManoObra = areaTotal * PRECIO_MANO_OBRA;
+
+        total = costoMaterial + costoManoObra;
+
+        retornar;
+    }
+
+    /* =================================================================
+       SALIDA
+       ================================================================= */
+    publico vacio salida() {
+
+        imprimir("=========================================");
+        imprimir(" PRESUPUESTO DE IMPERMEABILIZACION");
+        imprimir("=========================================");
+
+        imprimir("1. DIMENSIONES DE LA PISCINA");
+        imprimir("   frente          = ", frente, " m");
+        imprimir("   largo           = ", longitud, " m");
+        imprimir("   profundidad     = ", profundidad, " m");
+
+        imprimir("2. SUPERFICIE A CUBRIR");
+        imprimir("   fondo           = ", areaFondo, " m2");
+        imprimir("   cuatro muros    = ", areaMuros, " m2");
+        imprimir("   area total      = ", areaTotal, " m2");
+
+        imprimir("3. MATERIAL");
+        imprimir("   rendimiento     = ", RENDIMIENTO, " m2 por litro a dos manos");
+        imprimir("   litros          = ", litros, " L");
+        imprimir("   cubetas de ", LITROS_CUBETA, " L = ", cubetas);
+        imprimir("   litros comprados= ", litrosComprados, " L");
+        imprimir("   sobrante        = ", litrosSobrantes, " L");
+
+        imprimir("4. PROMOCION 5 POR 4");
+        imprimir("   cubetas pagadas = ", cubetasPagadas);
+        imprimir("   cubetas gratis  = ", cubetasGratis);
+
+        imprimir("5. MONTOS");
+        imprimir("   material sin promocion = ", costoSinPromo, " pesos");
+        imprimir("   material con promocion = ", costoMaterial, " pesos");
+        imprimir("   ahorro por promocion   = ", ahorro, " pesos");
+        imprimir("   mano de obra a ", PRECIO_MANO_OBRA, " por m2 = ", costoManoObra, " pesos");
+
+        imprimir("=========================================");
+        imprimir(" TOTAL DEL PRESUPUESTO = ", total, " pesos");
+        imprimir("=========================================");
+
+        retornar;
+    }
+
+    /* =================================================================
+       PROGRAMA PRINCIPAL
+       ================================================================= */
+    publico vacio ejecutar() {
+        entrada();
+        calcular(frente, longitud, profundidad);
+        salida();
+        retornar;
+    }
+
+};

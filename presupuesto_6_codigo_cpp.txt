@@ -1,0 +1,310 @@
+======================================================================
+ ETAPA DE SINTESIS 6: GENERACION DE CODIGO FUENTE EN C++
+ Compilador del lenguaje C++Es
+======================================================================
+
+
+======================================================================
+ CODIGO FUENTE EN C++
+======================================================================
+ Clase de origen : PresupuestoPiscina
+ Entrada         : ejecutar
+ Funciones       : 8
+ Variables globales: 23
+ Lineas generadas: 290
+ Archivo         : cpp_generado\presupuestopiscina.cpp
+----------------------------------------------------------------------
+   1  // =====================================================================
+   2  //  Generado por el compilador de C++Es a partir de PresupuestoPiscina
+   3  //
+   4  //  Este archivo NO se escribio a mano: lo produjo la fase de
+   5  //  generacion de codigo final, a partir del mismo codigo intermedio
+   6  //  del que salen el ejecutable .mve y el bytecode .class.
+   7  //
+   8  //  Por eso tiene temporales y 'goto': viene del codigo de tres
+   9  //  direcciones, no del programa fuente.
+  10  //
+  11  //  Compilar:  g++ -std=c++17 -O2 -o programa presupuestopiscina.cpp
+  12  // =====================================================================
+  13  
+  14  #include <iostream>
+  15  #include <string>
+  16  
+  17  // --- Declaraciones adelantadas: asi el orden no importa ---
+  18  void entrada();
+  19  int areaDelFondo(int f, int l);
+  20  int areaDeLosMuros(int f, int l, int p);
+  21  int cubetasNecesarias(int lts);
+  22  int cubetasPorPagar(int cbs);
+  23  void calcular(int f, int l, int p);
+  24  void salida();
+  25  void ejecutar();
+  26  
+  27  // --- Atributos de la clase y variables globales ---
+  28  int RENDIMIENTO = 0;
+  29  int LITROS_CUBETA = 0;
+  30  int PRECIO_CUBETA = 0;
+  31  int PROMO_LLEVA = 0;
+  32  int PROMO_PAGA = 0;
+  33  int PRECIO_MANO_OBRA = 0;
+  34  int frente = 0;
+  35  int longitud = 0;
+  36  int profundidad = 0;
+  37  int areaFondo = 0;
+  38  int areaMuros = 0;
+  39  int areaTotal = 0;
+  40  int litros = 0;
+  41  int cubetas = 0;
+  42  int cubetasPagadas = 0;
+  43  int cubetasGratis = 0;
+  44  int litrosComprados = 0;
+  45  int litrosSobrantes = 0;
+  46  int costoMaterial = 0;
+  47  int costoSinPromo = 0;
+  48  int ahorro = 0;
+  49  int costoManoObra = 0;
+  50  int total = 0;
+  51  
+  52  // ---------------------------------------------------------------
+  53  void entrada() {
+  54      frente = 10;
+  55      longitud = 30;
+  56      profundidad = 2;
+  57      return;
+  58  }
+  59  
+  60  // ---------------------------------------------------------------
+  61  int areaDelFondo(int f, int l) {
+  62      // Declaraciones al principio: ningun 'goto' puede saltarlas.
+  63      int t1;
+  64  
+  65      t1 = f * l;
+  66      return t1;
+  67      return 0;
+  68  }
+  69  
+  70  // ---------------------------------------------------------------
+  71  int areaDeLosMuros(int f, int l, int p) {
+  72      // Declaraciones al principio: ningun 'goto' puede saltarlas.
+  73      int muroLargo;
+  74      int muroFrente;
+  75      int t2;
+  76      int t3;
+  77      int t4;
+  78      int t5;
+  79      int t6;
+  80  
+  81      t2 = l * p;
+  82      muroLargo = t2;
+  83      t3 = f * p;
+  84      muroFrente = t3;
+  85      t4 = 2 * muroLargo;
+  86      t5 = 2 * muroFrente;
+  87      t6 = t4 + t5;
+  88      return t6;
+  89      return 0;
+  90  }
+  91  
+  92  // ---------------------------------------------------------------
+  93  int cubetasNecesarias(int lts) {
+  94      // Declaraciones al principio: ningun 'goto' puede saltarlas.
+  95      int exactas;
+  96      int faltante;
+  97      int t7;
+  98      int t8;
+  99      bool t9;
+ 100      int t10;
+ 101  
+ 102      t7 = lts / LITROS_CUBETA;
+ 103      exactas = t7;
+ 104      t8 = lts % LITROS_CUBETA;
+ 105      faltante = t8;
+ 106      t9 = faltante > 0;
+ 107      if (!t9) goto L1;
+ 108      t10 = exactas + 1;
+ 109      return t10;
+ 110  L1: ;
+ 111      return exactas;
+ 112      return 0;
+ 113  }
+ 114  
+ 115  // ---------------------------------------------------------------
+ 116  int cubetasPorPagar(int cbs) {
+ 117      // Declaraciones al principio: ningun 'goto' puede saltarlas.
+ 118      int paquetes;
+ 119      int sueltas;
+ 120      int t11;
+ 121      int t12;
+ 122      int t13;
+ 123      int t14;
+ 124  
+ 125      t11 = cbs / PROMO_LLEVA;
+ 126      paquetes = t11;
+ 127      t12 = cbs % PROMO_LLEVA;
+ 128      sueltas = t12;
+ 129      t13 = paquetes * PROMO_PAGA;
+ 130      t14 = t13 + sueltas;
+ 131      return t14;
+ 132      return 0;
+ 133  }
+ 134  
+ 135  // ---------------------------------------------------------------
+ 136  void calcular(int f, int l, int p) {
+ 137      // Declaraciones al principio: ningun 'goto' puede saltarlas.
+ 138      int t15;
+ 139      int t16;
+ 140      int t17;
+ 141      int t18;
+ 142      int t19;
+ 143      int t20;
+ 144      int t21;
+ 145      int t22;
+ 146      int t23;
+ 147      int t24;
+ 148      int t25;
+ 149      int t26;
+ 150      int t27;
+ 151      int t28;
+ 152  
+ 153      t15 = areaDelFondo(f, l);
+ 154      areaFondo = t15;
+ 155      t16 = areaDeLosMuros(f, l, p);
+ 156      areaMuros = t16;
+ 157      t17 = areaFondo + areaMuros;
+ 158      areaTotal = t17;
+ 159      t18 = areaTotal / RENDIMIENTO;
+ 160      litros = t18;
+ 161      t19 = cubetasNecesarias(litros);
+ 162      cubetas = t19;
+ 163      t20 = cubetasPorPagar(cubetas);
+ 164      cubetasPagadas = t20;
+ 165      t21 = cubetas - cubetasPagadas;
+ 166      cubetasGratis = t21;
+ 167      t22 = cubetas * LITROS_CUBETA;
+ 168      litrosComprados = t22;
+ 169      t23 = litrosComprados - litros;
+ 170      litrosSobrantes = t23;
+ 171      t24 = cubetasPagadas * PRECIO_CUBETA;
+ 172      costoMaterial = t24;
+ 173      t25 = cubetas * PRECIO_CUBETA;
+ 174      costoSinPromo = t25;
+ 175      t26 = costoSinPromo - costoMaterial;
+ 176      ahorro = t26;
+ 177      t27 = areaTotal * PRECIO_MANO_OBRA;
+ 178      costoManoObra = t27;
+ 179      t28 = costoMaterial + costoManoObra;
+ 180      total = t28;
+ 181      return;
+ 182  }
+ 183  
+ 184  // ---------------------------------------------------------------
+ 185  void salida() {
+ 186      std::cout << "=========================================" << std::endl;
+ 187      std::cout << " PRESUPUESTO DE IMPERMEABILIZACION" << std::endl;
+ 188      std::cout << "=========================================" << std::endl;
+ 189      std::cout << "1. DIMENSIONES DE LA PISCINA" << std::endl;
+ 190      std::cout << "   frente          = ";
+ 191      std::cout << frente;
+ 192      std::cout << " m" << std::endl;
+ 193      std::cout << "   largo           = ";
+ 194      std::cout << longitud;
+ 195      std::cout << " m" << std::endl;
+ 196      std::cout << "   profundidad     = ";
+ 197      std::cout << profundidad;
+ 198      std::cout << " m" << std::endl;
+ 199      std::cout << "2. SUPERFICIE A CUBRIR" << std::endl;
+ 200      std::cout << "   fondo           = ";
+ 201      std::cout << areaFondo;
+ 202      std::cout << " m2" << std::endl;
+ 203      std::cout << "   cuatro muros    = ";
+ 204      std::cout << areaMuros;
+ 205      std::cout << " m2" << std::endl;
+ 206      std::cout << "   area total      = ";
+ 207      std::cout << areaTotal;
+ 208      std::cout << " m2" << std::endl;
+ 209      std::cout << "3. MATERIAL" << std::endl;
+ 210      std::cout << "   rendimiento     = ";
+ 211      std::cout << RENDIMIENTO;
+ 212      std::cout << " m2 por litro a dos manos" << std::endl;
+ 213      std::cout << "   litros          = ";
+ 214      std::cout << litros;
+ 215      std::cout << " L" << std::endl;
+ 216      std::cout << "   cubetas de ";
+ 217      std::cout << LITROS_CUBETA;
+ 218      std::cout << " L = ";
+ 219      std::cout << cubetas << std::endl;
+ 220      std::cout << "   litros comprados= ";
+ 221      std::cout << litrosComprados;
+ 222      std::cout << " L" << std::endl;
+ 223      std::cout << "   sobrante        = ";
+ 224      std::cout << litrosSobrantes;
+ 225      std::cout << " L" << std::endl;
+ 226      std::cout << "4. PROMOCION 5 POR 4" << std::endl;
+ 227      std::cout << "   cubetas pagadas = ";
+ 228      std::cout << cubetasPagadas << std::endl;
+ 229      std::cout << "   cubetas gratis  = ";
+ 230      std::cout << cubetasGratis << std::endl;
+ 231      std::cout << "5. MONTOS" << std::endl;
+ 232      std::cout << "   material sin promocion = ";
+ 233      std::cout << costoSinPromo;
+ 234      std::cout << " pesos" << std::endl;
+ 235      std::cout << "   material con promocion = ";
+ 236      std::cout << costoMaterial;
+ 237      std::cout << " pesos" << std::endl;
+ 238      std::cout << "   ahorro por promocion   = ";
+ 239      std::cout << ahorro;
+ 240      std::cout << " pesos" << std::endl;
+ 241      std::cout << "   mano de obra a ";
+ 242      std::cout << PRECIO_MANO_OBRA;
+ 243      std::cout << " por m2 = ";
+ 244      std::cout << costoManoObra;
+ 245      std::cout << " pesos" << std::endl;
+ 246      std::cout << "=========================================" << std::endl;
+ 247      std::cout << " TOTAL DEL PRESUPUESTO = ";
+ 248      std::cout << total;
+ 249      std::cout << " pesos" << std::endl;
+ 250      std::cout << "=========================================" << std::endl;
+ 251      return;
+ 252  }
+ 253  
+ 254  // ---------------------------------------------------------------
+ 255  void ejecutar() {
+ 256      entrada();
+ 257      calcular(frente, longitud, profundidad);
+ 258      salida();
+ 259      return;
+ 260  }
+ 261  
+ 262  // ---------------------------------------------------------------
+ 263  int main() {
+ 264      RENDIMIENTO = 2;
+ 265      LITROS_CUBETA = 20;
+ 266      PRECIO_CUBETA = 4500;
+ 267      PROMO_LLEVA = 5;
+ 268      PROMO_PAGA = 4;
+ 269      PRECIO_MANO_OBRA = 100;
+ 270      frente = 0;
+ 271      longitud = 0;
+ 272      profundidad = 0;
+ 273      areaFondo = 0;
+ 274      areaMuros = 0;
+ 275      areaTotal = 0;
+ 276      litros = 0;
+ 277      cubetas = 0;
+ 278      cubetasPagadas = 0;
+ 279      cubetasGratis = 0;
+ 280      litrosComprados = 0;
+ 281      litrosSobrantes = 0;
+ 282      costoMaterial = 0;
+ 283      costoSinPromo = 0;
+ 284      ahorro = 0;
+ 285      costoManoObra = 0;
+ 286      total = 0;
+ 287      ejecutar();
+ 288      return 0;
+ 289  }
+======================================================================
+ Para comprobarlo:
+   g++ -std=c++17 -O2 -o programa cpp_generado\presupuestopiscina.cpp
+   ./programa
+======================================================================
